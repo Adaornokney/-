@@ -125,6 +125,7 @@ td.num,th.num{text-align:right}
   <nav id="tabs" class="tabs" role="tablist">
     <button role="tab" data-tab="order" aria-selected="true">點餐</button>
     <button role="tab" data-tab="unpaid" aria-selected="false">未結清</button>
+    <button role="tab" data-tab="pay" aria-selected="false">我要付款</button>
     <button role="tab" data-tab="sum" data-admin="1" hidden aria-selected="false">彙整</button>
     <button role="tab" data-tab="hist" data-admin="1" hidden aria-selected="false">記帳</button>
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false">菜單設定</button>
@@ -157,6 +158,21 @@ td.num,th.num{text-align:right}
     <div id="bar" class="bar" hidden>
       <span><span id="barCount"></span> · <b class="mono" id="barTotal"></b></span>
       <button id="barGo" class="primary">填姓名並送出</button>
+    </div>
+  </section>
+
+  <section id="tab-pay" class="wrap" style="gap:14px" hidden>
+    <div class="card">
+      <h2>我要付款</h2>
+      <div class="field"><label for="paySel">選擇你的姓名</label><select id="paySel"></select></div>
+      <div id="payBody" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>付款方式</h2>
+      <a class="paybtn" href="https://line.me/ti/p/8dpejD7aU3" target="_blank" rel="noopener">點我聯絡付款（開啟 LINE）</a>
+      <p class="muted" style="margin:10px 0 6px">也可以使用玉山付款：</p>
+      <div class="line" style="align-items:center"><span style="min-width:0">玉山銀行（808）<br><b class="mono" id="acctNo">1126979138035</b></span><button class="ghost" id="copyAcct" style="flex-shrink:0">複製帳號</button></div>
+      <p class="muted" style="margin:10px 0 0;font-size:13px">轉帳後請在 LINE 告知管理者，核對後會標記已結清。</p>
     </div>
   </section>
 
@@ -462,7 +478,7 @@ function renderDrinkOpts(){
 function renderAll(){
   pickDefault();renderTop();renderMenu();renderCart();renderDrinkOpts();renderToday();renderNames();
   var no=noOpen();$("#orderBody").hidden=no;$("#closedNotice").hidden=!no;if(no)$("#bar").hidden=true;
-  renderUnpaid();
+  renderUnpaid();renderPay();
   if(S.admin){renderSummary();renderHistory();}
 }
 function renderUnpaid(){
@@ -476,20 +492,40 @@ function renderUnpaid(){
   box.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>全部未結清（'+arr.length+' 人）</span><span class="mono">'+money(all)+'</span></div>'+
     arr.map(function(p){
       return '<details class="un" data-p="'+esc(p.n)+'"'+(S.openUn[p.n]?" open":"")+'><summary><span class="nm">'+esc(p.n)+'</span><span class="mono" style="font-weight:700;color:var(--warn)">'+money(p.sum)+'</span></summary><div class="det">'+
-        p.list.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span class="mono" style="flex-shrink:0">'+money(o.total)+'</span></div>';}).join("")+payBlock(p.sum)+'</div></details>';
+        p.list.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span class="mono" style="flex-shrink:0">'+money(o.total)+'</span></div>';}).join("")+'</div></details>';
     }).join("");
 }
-var LINE_URL="https://line.me/ti/p/8dpejD7aU3";
-function payBlock(sum){
-  if(!/^https:\/\//.test(LINE_URL))return"";
-  return '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px"><a class="paybtn" href="'+esc(LINE_URL)+'" target="_blank" rel="noopener">點我聯絡付款（開啟 LINE）</a><span class="muted" style="font-size:13px">應付 '+money(sum)+'。在 LINE 轉帳給管理者後，管理者核對會標記已結清。</span></div>';
+function payPeople(){
+  var people={},canon=canonMap(S.unpaid);
+  S.unpaid.forEach(function(o){var k=nameKey(o.person),p=people[k]||(people[k]={n:canon[k]||o.person,sum:0,list:[]});p.sum+=o.total;p.list.push(o);});
+  return Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return a.n.localeCompare(b.n,"zh-Hant");});
 }
-async function loadUnpaid(){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}renderUnpaid();renderNames();}
+function renderPay(){
+  var sel=$("#paySel"),body=$("#payBody");
+  if(!S.unpaidLoaded){body.innerHTML='<p class="muted" style="margin:0">載入中…</p>';return;}
+  var arr=payPeople(),cur=sel.value||"";
+  if(!cur){var m=store("pv_name")||"";var hit=arr.filter(function(p){return nameKey(p.n)===nameKey(m);})[0];if(hit)cur=hit.n;}
+  sel.innerHTML='<option value="">請選擇姓名</option>'+arr.map(function(p){return '<option value="'+esc(p.n)+'">'+esc(p.n)+'</option>';}).join("");
+  sel.value=cur;if(sel.value!==cur)sel.value="";
+  var p=arr.filter(function(x){return x.n===sel.value;})[0];
+  if(!arr.length){body.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費，不需要付款。</p>';return;}
+  if(!p){body.innerHTML='<p class="muted" style="margin:0">請先選擇你的姓名，找不到的話代表你沒有未結清的餐費。</p>';return;}
+  body.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>應付金額</span><span class="mono" style="color:var(--warn)">'+money(p.sum)+'</span></div>'+
+    p.list.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span class="mono" style="flex-shrink:0">'+money(o.total)+'</span></div>';}).join("");
+}
+async function loadUnpaid(){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}renderUnpaid();renderPay();renderNames();}
+$("#paySel").addEventListener("change",function(){if(this.value)store("pv_name",this.value);renderPay();});
+$("#copyAcct").addEventListener("click",function(){
+  var b=this,t=$("#acctNo").textContent;
+  function ok(){b.textContent="已複製";setTimeout(function(){b.textContent="複製帳號";},1500);}
+  try{navigator.clipboard.writeText(t).then(ok,function(){selAcct();});}catch(e){selAcct();}
+  function selAcct(){var r=document.createRange();r.selectNodeContents($("#acctNo"));var g=getSelection();g.removeAllRanges();g.addRange(r);b.textContent="已選取，請長按複製";}
+});
 document.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains("un")){if(d.open)S.openUn[d.dataset.p]=1;else delete S.openUn[d.dataset.p];}},true);
 function setAdminTabs(on){document.querySelectorAll("#tabs [data-admin]").forEach(function(b){b.hidden=!on;});}
 function showTab(t){
-  S.tab=t;if(t==="unpaid")loadUnpaid();if(t==="hist"&&S.admin)loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();}
-  ["order","unpaid","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
+  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="hist"&&S.admin)loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();}
+  ["order","unpaid","pay","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
 function msg(el,text,kind){el.textContent=text||"";el.className="msg"+(kind?" "+kind:"");}
