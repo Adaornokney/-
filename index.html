@@ -201,8 +201,9 @@ td.num,th.num{text-align:right}
 
   <section id="tab-hist" class="wrap" style="gap:14px" hidden>
     <div class="field"><label for="monthSel">月份</label><select id="monthSel"></select></div>
-    <div class="card"><h2>每人本月合計</h2><div id="histPeople" class="scroll"></div></div>
+    <div class="card"><h2>每人本月合計</h2><p class="muted" style="margin:0 0 8px">「全部結清」會把這個人所有未結清的訂單一次結清（含其他月份）；只付某一餐的話，請到下面「每日明細」單筆按「已結清」。</p><span id="histMsg" class="msg" role="status"></span><div id="histPeople" class="scroll"></div></div>
     <div class="card"><h2>每日明細</h2><div id="histDays"></div></div>
+    <div class="card"><h2>結清紀錄</h2><p class="muted" style="margin:0 0 8px">只有管理員看得到。點一筆可展開明細，完整紀錄也在試算表的「付款紀錄」工作表。</p><div id="payLogBox"></div></div>
   </section>
 
   <section id="tab-setup" class="wrap" style="gap:14px" hidden>
@@ -503,7 +504,7 @@ function renderHistory(){
   S.hist.forEach(function(o){if(!o.paid){var p=pp(o.person);p.owe+=o.total;p.oweN++;}});
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.owe-a.owe||b.sum-a.sum;});
   var all=arr.reduce(function(a,p){return a+p.sum;},0),allOwe=arr.reduce(function(a,p){return a+p.owe;},0);
-  $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th></tr></thead><tbody>'+arr.map(function(p){return '<tr><td>'+esc(p.n)+'</td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td></tr>';}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
+  $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+arr.map(function(p){return '<tr><td>'+esc(p.n)+'</td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>';}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
   var days={};list.forEach(function(o){var k=o.date+"_"+o.meal;(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
   $("#histDays").innerHTML=keys.length?keys.map(function(k){
@@ -599,6 +600,11 @@ document.addEventListener("click",function(ev){
     var id=b.dataset.id,n=(S.cart[id]||0)+(act==="inc"?1:-1);
     if(n<=0)delete S.cart[id];else S.cart[id]=Math.min(n,20);
     renderMenu();renderCart();return;
+  }
+  if(act==="payall"){
+    if(payArm!==b){disarmPay();payArm=b;b.textContent="確定結清 "+money(Number(b.dataset.owe))+"？";payTimer=setTimeout(disarmPay,4000);return;}
+    var nm=b.dataset.name;clearTimeout(payTimer);payArm=null;b.disabled=true;
+    call("setPaidAll",S.pin,nm).then(function(r){msg($("#histMsg"),"已把「"+nm+"」"+r.count+" 筆、共 "+money(r.total)+" 結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent="全部結清";msg($("#histMsg"),"結清失敗："+dbError(e),"err");});return;
   }
   if(act==="paid"){
     b.disabled=true;
@@ -710,7 +716,7 @@ $("#openBtn").addEventListener("click",async function(){
   try{await call("setActive",S.pin,m.key);S.picked=false;await refresh();}catch(e){msg($("#copyMsg"),dbError(e),"err");}
 });
 $("#logoutBtn").addEventListener("click",function(){
-  S.admin=false;S.pin="";S.hist=[];S.shops=[];S.draft=[];S.picked=false;
+  S.admin=false;S.pin="";S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
   try{localStorage.removeItem("pv_pin");}catch(e){}
   $("#histPeople").innerHTML="";$("#histDays").innerHTML="";$("#rawText").value="";$("#pinIn").value="";msg($("#pinMsg"),"");
   renderDraft();setAdminTabs(false);$("#logoutBtn").hidden=true;$("#adminBtn").hidden=false;
@@ -766,7 +772,21 @@ async function refresh(){
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
   renderAll();
 }
-async function loadHist(){try{S.hist=await call("getHistory",S.pin);}catch(e){}renderHistory();}
+async function loadHist(){try{S.hist=await call("getHistory",S.pin);}catch(e){}renderHistory();loadPayLog();}
+function pad2(n){return n<10?"0"+n:""+n;}
+function renderPayLog(){
+  var box=$("#payLogBox");if(!box)return;
+  var L=S.payLog||[];
+  box.innerHTML=L.length?L.map(function(r){
+    var d=new Date(r.ts),t=pad2(d.getMonth()+1)+"/"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
+    var undo=r.action==="還原未結清";
+    return '<details class="un"><summary><span style="min-width:0;overflow-wrap:anywhere"><span class="mono muted">'+t+'</span>　<b>'+esc(r.person)+'</b>　'+esc(r.action)+(r.count>1?'（'+r.count+'筆）':'')+'</span><span class="mono" style="'+(undo?'color:var(--warn)':'')+'">'+(undo?'−':'')+money(r.amount)+'</span></summary><div style="padding:4px 0 8px">'+
+      String(r.detail||"").split("；").map(function(x){return '<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(x)+'</div>';}).join("")+'</div></details>';
+  }).join(""):'<p class="muted" style="margin:0">還沒有結清紀錄。</p>';
+}
+async function loadPayLog(){if(!S.admin)return;try{S.payLog=await call("getPayLog",S.pin);}catch(e){}renderPayLog();}
+var payArm=null,payTimer=null;
+function disarmPay(){var b=payArm;payArm=null;clearTimeout(payTimer);if(b&&b.isConnected){b.textContent="全部結清";}}
 async function tryPin(pin,silent){
   var ok=false;try{ok=await call("verifyPin",pin);}catch(e){}
   if(ok){S.admin=true;S.pin=pin;store("pv_pin",pin);setAdminTabs(true);$("#adminBtn").hidden=true;$("#logoutBtn").hidden=false;$("#pinCard").hidden=true;renderAll();if(!silent)refresh().catch(function(){});}
