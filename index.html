@@ -211,6 +211,9 @@ td.num,th.num{text-align:right}
       <p class="muted" style="margin:0 0 10px">選好日期、餐別和店家後按開單，大家就會看到這份菜單。</p>
       <div class="field"><label for="shopFind">搜尋店家</label><input id="shopFind" type="search" placeholder="輸入店名的一部分"></div>
       <div class="field" style="margin-top:10px"><label for="shopSel">店家</label><select id="shopSel"><option value="">載入中…</option></select></div>
+      <div class="field" style="margin-top:10px"><label for="shopPlat">這家店的平台（可直接修改）</label><select id="shopPlat"></select>
+        <div id="shopPlatNewBox" class="row" style="margin-top:6px;align-items:center" hidden><input id="shopPlatNew" type="text" maxlength="20" placeholder="輸入新平台名稱"><button id="shopPlatOk" class="primary" style="flex:0 0 auto">確定</button></div>
+      </div>
       <div class="row" style="margin-top:10px">
         <div class="field"><label for="setDate">日期</label><input id="setDate" type="date"></div>
         <div class="field"><label for="setMeal">餐別</label><select id="setMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option></select></div>
@@ -224,8 +227,9 @@ td.num,th.num{text-align:right}
     </div>
     <div class="card">
       <h2>新增店家菜單（不綁日期）</h2>
-      <p class="muted" style="margin:0 0 10px">先把店家的菜單存起來，之後開單時直接選，不用每天重貼。貼上用 foodpanda 取得的內容，按辨識。</p>
+      <p class="muted" style="margin:0 0 10px">先把店家的菜單存起來，之後開單時直接選，不用每天重貼。貼上 foodpanda 或你訂複製的內容，按辨識。</p>
       <div class="field"><label for="setShop">店名</label><input id="setShop" type="text" maxlength="40"></div>
+      <div class="field" style="margin-top:10px"><label for="setPlat">備註平台</label><select id="setPlat"></select><input id="setPlatNew" type="text" maxlength="20" placeholder="輸入新平台名稱" style="margin-top:6px" hidden></div>
       <div class="field" style="margin-top:10px"><label for="rawText">貼上的內容</label><textarea id="rawText"></textarea></div>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
         <button id="parseBtn" class="primary">辨識品項與金額</button>
@@ -628,7 +632,8 @@ $("#saveShopBtn").addEventListener("click",async function(){
   if(!items.length){msg(el,"至少要有一個品項（品名和金額都要填）。","err");return;}
   var btn=$("#saveShopBtn");btn.disabled=true;msg(el,"儲存中…");
   try{
-    var name=await call("saveShop",S.pin,shop,items);
+    var plat=getPlat();if(!plat){msg(el,"請輸入新平台名稱。","err");$("#setPlatNew").focus();btn.disabled=false;return;}
+    var name=await call("saveShop",S.pin,shop,items,plat);
     S.draft=[];$("#rawText").value="";$("#setShop").value="";$("#shopFind").value="";renderDraft();
     await loadShops(name);
     msg(el,"已儲存「"+name+"」，可以到上面選它開單。","ok");
@@ -639,7 +644,7 @@ $("#editShopBtn").addEventListener("click",function(){
   var name=$("#shopSel").value,x=S.shops.filter(function(y){return y.name===name;})[0];
   if(!x){msg($("#openMsg"),"請先選一家店。","err");return;}
   S.draft=x.items.map(function(i){return {name:i.name,price:i.price};});
-  $("#setShop").value=x.name;renderDraft();
+  $("#setShop").value=x.name;fillPlat($("#setPlat"),x.platform||"foodpanda");$("#setPlatNew").hidden=true;renderDraft();
   msg($("#setMsg"),"已載入「"+x.name+"」，改完按「儲存到店家庫」會覆蓋這家店的菜單。");
   msg($("#openMsg"),"");
   $("#draftBox").scrollIntoView({behavior:"smooth",block:"center"});
@@ -676,14 +681,48 @@ $("#logoutBtn").addEventListener("click",function(){
   showTab("order");renderAll();refresh().catch(function(){});
 });
 async function loadShops(prefer){try{S.shops=await call("getShops",S.pin);}catch(e){S.shops=[];msg($("#openMsg"),dbError(e),"err");}renderShops(prefer);}
+var NEWPLAT="__newplat__",extraPlats=[];
+function platList(){
+  var l=["foodpanda","你訂"].concat(extraPlats);
+  S.shops.forEach(function(x){if(x.platform&&l.indexOf(x.platform)<0)l.push(x.platform);});
+  return l;
+}
+function fillPlat(sel,val){
+  var l=platList();if(val&&l.indexOf(val)<0){extraPlats.push(val);l.push(val);}
+  sel.innerHTML=l.map(function(p){return '<option value="'+esc(p)+'">'+esc(p)+'</option>';}).join("")+'<option value="'+NEWPLAT+'">＋ 新增平台…</option>';
+  sel.value=val&&l.indexOf(val)>=0?val:l[0];
+}
+function getPlat(){var v=$("#setPlat").value;return v===NEWPLAT?$("#setPlatNew").value.trim():v;}
+function renderShopPlat(){
+  var name=$("#shopSel").value,x=S.shops.filter(function(y){return y.name===name;})[0];
+  var sel=$("#shopPlat");$("#shopPlatNewBox").hidden=true;
+  if(!x){sel.innerHTML='<option value="">—</option>';sel.disabled=true;return;}
+  sel.disabled=false;fillPlat(sel,x.platform||"foodpanda");
+}
 function renderShops(prefer){
   var sel=$("#shopSel"),q=$("#shopFind").value.trim().toLowerCase(),keep=prefer||sel.value;
   var list=S.shops.filter(function(x){return !q||x.name.toLowerCase().indexOf(q)>=0;});
-  sel.innerHTML=list.length?list.map(function(x){return '<option value="'+esc(x.name)+'"'+(x.name===keep?" selected":"")+'>'+esc(x.name)+'（'+x.items.length+' 項）</option>';}).join(""):'<option value="">'+(S.shops.length?"沒有符合的店家":"還沒有店家，請先在下方新增")+'</option>';
-  var none=!list.length;$("#openMenuBtn").disabled=none;$("#editShopBtn").disabled=none;$("#delShopBtn").disabled=none;disarmDel();
+  sel.innerHTML=list.length?list.map(function(x){return '<option value="'+esc(x.name)+'"'+(x.name===keep?" selected":"")+'>'+esc(x.name)+'（'+x.items.length+' 項・'+esc(x.platform||"foodpanda")+'）</option>';}).join(""):'<option value="">'+(S.shops.length?"沒有符合的店家":"還沒有店家，請先在下方新增")+'</option>';
+  var none=!list.length;$("#openMenuBtn").disabled=none;$("#editShopBtn").disabled=none;$("#delShopBtn").disabled=none;disarmDel();renderShopPlat();fillPlat($("#setPlat"),getPlat()||"foodpanda");
 }
 $("#shopFind").addEventListener("input",function(){renderShops();});
-$("#shopSel").addEventListener("change",disarmDel);
+$("#shopSel").addEventListener("change",function(){disarmDel();renderShopPlat();});
+$("#setPlat").addEventListener("change",function(){var n=this.value===NEWPLAT;$("#setPlatNew").hidden=!n;if(n)$("#setPlatNew").focus();});
+async function savePlat(name,plat){
+  var el=$("#openMsg");
+  try{await call("setShopPlatform",S.pin,name,plat);var x=S.shops.filter(function(y){return y.name===name;})[0];if(x)x.platform=plat;renderShops(name);msg(el,"已把「"+name+"」的平台改成「"+plat+"」。","ok");}
+  catch(e){msg(el,dbError(e),"err");renderShopPlat();}
+}
+$("#shopPlat").addEventListener("change",function(){
+  var name=$("#shopSel").value;if(!name)return;
+  if(this.value===NEWPLAT){$("#shopPlatNewBox").hidden=false;$("#shopPlatNew").value="";$("#shopPlatNew").focus();return;}
+  $("#shopPlatNewBox").hidden=true;savePlat(name,this.value);
+});
+$("#shopPlatOk").addEventListener("click",function(){
+  var v=$("#shopPlatNew").value.trim(),name=$("#shopSel").value;
+  if(!v){$("#shopPlatNew").focus();return;}
+  if(extraPlats.indexOf(v)<0)extraPlats.push(v);savePlat(name,v);
+});
 async function refresh(){
   var st=await call("getState",S.admin?S.pin:"");
   S.menus=st.menus;S.orders=st.orders;S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;$("#banner").hidden=true;
