@@ -460,10 +460,15 @@ function menuClosed(key){var m=S.menus.filter(function(x){return x.key===key;})[
 function canDelete(o){return S.admin||(!!S.mine[o.id]&&!menuClosed(o.menuKey));}
 function renderRecent(){
   var card=$("#recentCard");if(!card)return;
-  var m=curMenu(),list=m&&noOpen()?menuOrders().slice().sort(function(a,b){return a.person.localeCompare(b.person,"zh-Hant");}):[];
-  if(!list.length){card.hidden=true;return;}
+  var m=null,list=[];
+  if(noOpen()){
+    var cm=curMenu(),own=cm?menuOrders():[];
+    if(cm&&own.length){m=cm;list=own;}else if(S.recent&&S.recent.orders&&S.recent.orders.length){m=S.recent.menu;list=S.recent.orders;}
+  }
+  if(!m||!list.length){card.hidden=true;return;}
+  list=list.slice().sort(function(a,b){return a.person.localeCompare(b.person,"zh-Hant");});
   var total=list.reduce(function(a,o){return a+o.total;},0);
-  $("#recentLabel").textContent=menuLabel(m)+"（已截止）・共 "+list.length+" 筆、"+money(total);
+  $("#recentLabel").textContent=menuLabel(m)+(m.closed?"（已截止）":"")+"・共 "+list.length+" 筆、"+money(total);
   $("#recentList").innerHTML=list.map(function(o){
     return '<div class="ord"><div class="meta"><span class="who">'+esc(o.person)+'</span><span class="mono">'+money(o.total)+'</span></div><div>'+esc(ordLine(o))+'</div>'+(o.note?'<div class="muted">備註：'+esc(o.note)+'</div>':"")+'</div>';
   }).join("");
@@ -784,7 +789,7 @@ $("#shopPlatOk").addEventListener("click",function(){
 });
 async function refresh(){
   var st=await call("getState",S.admin?S.pin:"");
-  S.menus=st.menus;S.orders=st.orders;S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;$("#banner").hidden=true;
+  S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;$("#banner").hidden=true;
   if(S.admin&&S.tab==="hist"){try{S.hist=await call("getHistory",S.pin);}catch(e){}}
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
   renderAll();
