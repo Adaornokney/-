@@ -134,6 +134,7 @@ td.num,th.num{text-align:right}
 
   <section id="tab-order" class="wrap" style="gap:14px">
     <div id="closedNotice" class="card" hidden><p style="margin:0;text-align:center;padding:18px 0"><b>目前沒有開放中的訂單</b><br><span class="muted">請等管理者開單後再回來點餐。</span></p></div>
+    <div id="recentCard" class="card" hidden><h2>最近訂單</h2><p id="recentLabel" class="muted" style="margin:0 0 8px"></p><div id="recentList"></div></div>
     <div id="orderBody" class="wrap" style="gap:14px">
     <div class="field"><label for="q">搜尋餐點</label><input id="q" type="search" placeholder="例如：雞腿"></div>
     <div class="card"><ul id="menuList" class="list"></ul></div>
@@ -457,6 +458,17 @@ function itemsText(items){return items.map(function(i){return i.n+" ×"+i.q;}).j
 function ordLine(o){return itemsText(o.items)+(o.opt?"｜"+o.opt:"");}
 function menuClosed(key){var m=S.menus.filter(function(x){return x.key===key;})[0];return !!(m&&m.closed);}
 function canDelete(o){return S.admin||(!!S.mine[o.id]&&!menuClosed(o.menuKey));}
+function renderRecent(){
+  var card=$("#recentCard");if(!card)return;
+  var m=curMenu(),list=m&&noOpen()?menuOrders().slice().sort(function(a,b){return a.person.localeCompare(b.person,"zh-Hant");}):[];
+  if(!list.length){card.hidden=true;return;}
+  var total=list.reduce(function(a,o){return a+o.total;},0);
+  $("#recentLabel").textContent=menuLabel(m)+"（已截止）・共 "+list.length+" 筆、"+money(total);
+  $("#recentList").innerHTML=list.map(function(o){
+    return '<div class="ord"><div class="meta"><span class="who">'+esc(o.person)+'</span><span class="mono">'+money(o.total)+'</span></div><div>'+esc(ordLine(o))+'</div>'+(o.note?'<div class="muted">備註：'+esc(o.note)+'</div>':"")+'</div>';
+  }).join("");
+  card.hidden=false;
+}
 function renderToday(){
   var list=menuOrders();
   if(!list.length){$("#todayOrders").innerHTML='<p class="muted" style="margin:0">還沒有人點餐。</p>';return;}
@@ -537,7 +549,7 @@ function renderDrinkOpts(){
 }
 function renderAll(){
   pickDefault();renderTop();renderMenu();renderCart();renderDrinkOpts();renderToday();renderNames();
-  var no=noOpen();$("#orderBody").hidden=no;$("#closedNotice").hidden=!no;if(no)$("#bar").hidden=true;
+  var no=noOpen();$("#orderBody").hidden=no;$("#closedNotice").hidden=!no;if(no)$("#bar").hidden=true;renderRecent();
   renderUnpaid();renderPay();
   if(S.admin){renderSummary();renderHistory();}
 }
@@ -601,8 +613,13 @@ document.addEventListener("click",function(ev){
     if(n<=0)delete S.cart[id];else S.cart[id]=Math.min(n,20);
     renderMenu();renderCart();return;
   }
+  if(act==="undoall"){
+    if(payArm!==b){disarmPay();payArm=b;b.dataset.t=b.textContent;b.textContent="確定還原 "+money(Number(b.dataset.amt))+"？";payTimer=setTimeout(disarmPay,4000);return;}
+    clearTimeout(payTimer);payArm=null;b.disabled=true;
+    call("undoPaidAll",S.pin,Number(b.dataset.row)).then(function(r){msg($("#histMsg"),"已把「"+b.dataset.name+"」"+r.count+" 筆、共 "+money(r.total)+" 改回未結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent=b.dataset.t||"還原這次整人結清";msg($("#histMsg"),"還原失敗："+dbError(e),"err");});return;
+  }
   if(act==="payall"){
-    if(payArm!==b){disarmPay();payArm=b;b.textContent="確定結清 "+money(Number(b.dataset.owe))+"？";payTimer=setTimeout(disarmPay,4000);return;}
+    if(payArm!==b){disarmPay();payArm=b;b.dataset.t="全部結清";b.textContent="確定結清 "+money(Number(b.dataset.owe))+"？";payTimer=setTimeout(disarmPay,4000);return;}
     var nm=b.dataset.name;clearTimeout(payTimer);payArm=null;b.disabled=true;
     call("setPaidAll",S.pin,nm).then(function(r){msg($("#histMsg"),"已把「"+nm+"」"+r.count+" 筆、共 "+money(r.total)+" 結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent="全部結清";msg($("#histMsg"),"結清失敗："+dbError(e),"err");});return;
   }
@@ -779,14 +796,14 @@ function renderPayLog(){
   var L=S.payLog||[];
   box.innerHTML=L.length?L.map(function(r){
     var d=new Date(r.ts),t=pad2(d.getMonth()+1)+"/"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
-    var undo=r.action==="還原未結清";
-    return '<details class="un"><summary><span style="min-width:0;overflow-wrap:anywhere"><span class="mono muted">'+t+'</span>　<b>'+esc(r.person)+'</b>　'+esc(r.action)+(r.count>1?'（'+r.count+'筆）':'')+'</span><span class="mono" style="'+(undo?'color:var(--warn)':'')+'">'+(undo?'−':'')+money(r.amount)+'</span></summary><div style="padding:4px 0 8px">'+
-      String(r.detail||"").split("；").map(function(x){return '<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(x)+'</div>';}).join("")+'</div></details>';
+    var undo=r.action==="還原未結清"||r.action==="還原整人結清";
+    return '<details class="un"><summary><span style="min-width:0;overflow-wrap:anywhere"><span class="mono muted">'+t+'</span>　<b>'+esc(r.person)+'</b>　'+esc(r.action)+(r.count>1?'（'+r.count+'筆）':'')+(r.undone?' <span class="pill">已還原</span>':'')+'</span><span class="mono" style="'+(undo?'color:var(--warn)':'')+'">'+(undo?'−':'')+money(r.amount)+'</span></summary><div style="padding:4px 0 8px">'+
+      String(r.detail||"").split("；").map(function(x){return '<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(x)+'</div>';}).join("")+(r.canUndo&&!r.undone?'<div style="margin-top:6px"><button class="ghost danger" style="padding:4px 12px" data-act="undoall" data-row="'+r.row+'" data-name="'+esc(r.person)+'" data-amt="'+r.amount+'">還原這次整人結清</button></div>':"")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">還沒有結清紀錄。</p>';
 }
 async function loadPayLog(){if(!S.admin)return;try{S.payLog=await call("getPayLog",S.pin);}catch(e){}renderPayLog();}
 var payArm=null,payTimer=null;
-function disarmPay(){var b=payArm;payArm=null;clearTimeout(payTimer);if(b&&b.isConnected){b.textContent="全部結清";}}
+function disarmPay(){var b=payArm;payArm=null;clearTimeout(payTimer);if(b&&b.isConnected){b.textContent=b.dataset.t||"全部結清";}}
 async function tryPin(pin,silent){
   var ok=false;try{ok=await call("verifyPin",pin);}catch(e){}
   if(ok){S.admin=true;S.pin=pin;store("pv_pin",pin);setAdminTabs(true);$("#adminBtn").hidden=true;$("#logoutBtn").hidden=false;$("#pinCard").hidden=true;renderAll();if(!silent)refresh().catch(function(){});}
