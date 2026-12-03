@@ -220,6 +220,7 @@ td.num,th.num{text-align:right}
         <div class="field"><label for="setDate">日期</label><input id="setDate" type="date"></div>
         <div class="field"><label for="setMeal">餐別</label><select id="setMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option></select></div>
       </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer"><input id="feeChk" type="checkbox" style="width:auto;margin:0"> 加入「斗內Foodpanda平台費QQ」NT$15（菜單最後一項）</label>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <button id="openMenuBtn" class="primary" disabled>開單並讓大家看到</button>
         <button id="editShopBtn" class="ghost" disabled>載入到下方修改</button>
@@ -719,7 +720,7 @@ $("#openMenuBtn").addEventListener("click",async function(){
   if(!date){msg(el,"請選日期。","err");return;}
   var btn=$("#openMenuBtn");btn.disabled=true;msg(el,"開單中…");
   try{
-    var key=await call("openMenu",S.pin,{date:date,meal:meal,shop:shop});
+    var key=await call("openMenu",S.pin,{date:date,meal:meal,shop:shop,fee:$("#feeChk").checked});
     S.sel=key;S.picked=false;S.cart={};await refresh();showTab("order");msg(el,"");
   }catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;
@@ -762,7 +763,10 @@ function renderShopPlat(){
   var sel=$("#shopPlat");$("#shopPlatNewBox").hidden=true;
   if(!x){sel.innerHTML='<option value="">—</option>';sel.disabled=true;return;}
   sel.disabled=false;fillPlat(sel,x.platform||"foodpanda");
+  var fk=name+"|"+(x.platform||"foodpanda");
+  if(fk!==feeKey){feeKey=fk;$("#feeChk").checked=(x.platform||"foodpanda")==="foodpanda";}
 }
+var feeKey="";
 function renderShops(prefer){
   var sel=$("#shopSel"),q=$("#shopFind").value.trim().toLowerCase(),keep=prefer||sel.value;
   var list=S.shops.filter(function(x){return !q||x.name.toLowerCase().indexOf(q)>=0;});
