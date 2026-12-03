@@ -100,6 +100,14 @@ td.num,th.num{text-align:right}
 .un[open] summary .nm::before{content:"▾"}
 .un .det{padding:0 0 10px 18px}
 .paybtn{display:block;text-align:center;text-decoration:none;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:10px 14px;font-weight:700}
+.hstep{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.hstep:first-child{border-top:0;padding-top:0}
+.hnum{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:800}
+.hbody{min-width:0;flex:1}
+.hbody b{display:block;font-size:16px;margin-bottom:4px}
+.hbody p{margin:0;line-height:1.7}
+.hbody img{display:block;margin-top:10px;max-width:100%;width:280px;border-radius:12px;border:1px solid var(--line)}
+.hwarn{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:14px;line-height:1.6}
 .sticky{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));margin-top:calc(-10px - env(safe-area-inset-top,0px))}
 #menuTitle{font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:10px}
 #menuTitle:empty{display:none}
@@ -126,6 +134,7 @@ td.num,th.num{text-align:right}
     <button role="tab" data-tab="order" aria-selected="true">點餐</button>
     <button role="tab" data-tab="unpaid" aria-selected="false">未結清</button>
     <button role="tab" data-tab="pay" aria-selected="false">我要付款</button>
+    <button role="tab" data-tab="howto" aria-selected="false">加到桌面</button>
     <button role="tab" data-tab="sum" data-admin="1" hidden aria-selected="false">彙整</button>
     <button role="tab" data-tab="hist" data-admin="1" hidden aria-selected="false">記帳</button>
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false">菜單設定</button>
@@ -159,6 +168,18 @@ td.num,th.num{text-align:right}
     <div id="bar" class="bar" hidden>
       <span><span id="barCount"></span> · <b class="mono" id="barTotal"></b></span>
       <button id="barGo" class="primary">填姓名並送出</button>
+    </div>
+  </section>
+
+  <section id="tab-howto" class="wrap" style="gap:14px" hidden>
+    <div class="card">
+      <h2>把訂餐系統加到手機桌面</h2>
+      <p class="muted" style="margin:0">加到桌面後，點圖示就能像 App 一樣直接開啟，不用每次找網址。以下以 iPhone 的 Safari 為例，約 1 分鐘完成。</p>
+    </div>
+    <div class="card" id="howtoSteps"></div>
+    <div class="card">
+      <h2>使用 Android 手機？</h2>
+      <p style="margin:0;line-height:1.7">用 Chrome 開啟網址，點右上角「⋮」選單，選「加到主畫面」或「安裝應用程式」，再按「新增」就完成了。</p>
     </div>
   </section>
 
@@ -475,6 +496,28 @@ function renderRecent(){
   }).join("");
   card.hidden=false;
 }
+var HOWTO=[
+  {t:"用瀏覽器開啟網址",d:"在 LINE 點開訂餐系統的連結後，點畫面右下角的選單，選「在瀏覽器中開啟」。如果本來就是用 Safari 開的，可以直接做下一步。",w:"LINE 內建的瀏覽器沒有「加入主畫面」功能，一定要先用瀏覽器（Safari）開啟。"},
+  {t:"點「分享」按鈕",d:"在 Safari 畫面下方，點中間的「分享」按鈕，圖示是一個方框加一個向上的箭頭。"},
+  {t:"選「加入主畫面」",d:"在跳出的選單中往下滑，找到並點「加入主畫面」。如果沒看到，請把選單拉到最底，點「編輯動作」把它加進來。"},
+  {t:"按右上角「加入」",d:"名稱可以維持「訂餐」，也可以自己改。「打開為網頁 App」保持開啟，然後按右上角的「加入」。"},
+  {t:"完成！從桌面開啟",d:"回到手機桌面，會看到新的訂餐圖示。以後直接點它就能點餐、查看未結清和付款。"}
+];
+function howtoImg(n){
+  var names=["STEP"+n+".png","STEP"+n+".jpg","STEP"+n+".jpeg","STEP"+n+".PNG","STEP"+n+".JPG","step"+n+".png","step"+n+".jpg"];
+  return '<img src="'+names[0]+'" data-n="'+n+'" data-i="0" alt="步驟 '+n+' 圖示" loading="lazy">';
+}
+function renderHowto(){
+  $("#howtoSteps").innerHTML=HOWTO.map(function(h,i){
+    return '<div class="hstep"><div class="hnum">'+(i+1)+'</div><div class="hbody"><b>'+esc(h.t)+'</b><p>'+esc(h.d)+'</p>'+(h.w?'<div class="hwarn">'+esc(h.w)+'</div>':"")+howtoImg(i+1)+'</div></div>';
+  }).join("");
+  [].forEach.call($("#howtoSteps").querySelectorAll("img"),function(im){
+    im.addEventListener("error",function(){
+      var n=im.dataset.n,names=["STEP"+n+".png","STEP"+n+".jpg","STEP"+n+".jpeg","STEP"+n+".PNG","STEP"+n+".JPG","step"+n+".png","step"+n+".jpg"],i=Number(im.dataset.i)+1;
+      if(i<names.length){im.dataset.i=i;im.src=names[i];}else{im.hidden=true;}
+    });
+  });
+}
 function renderToday(){
   var list=menuOrders();
   if(!list.length){$("#todayOrders").innerHTML='<p class="muted" style="margin:0">還沒有人點餐。</p>';return;}
@@ -603,7 +646,7 @@ document.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classLis
 function setAdminTabs(on){document.querySelectorAll("#tabs [data-admin]").forEach(function(b){b.hidden=!on;});}
 function showTab(t){
   S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="hist"&&S.admin)loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();}
-  ["order","unpaid","pay","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
+  ["order","unpaid","pay","howto","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
 function msg(el,text,kind){el.textContent=text||"";el.className="msg"+(kind?" "+kind:"");}
@@ -823,6 +866,7 @@ $("#adminBtn").addEventListener("click",function(){var c=$("#pinCard");c.hidden=
 $("#pinGo").addEventListener("click",function(){tryPin($("#pinIn").value,false);});
 $("#pinIn").addEventListener("keydown",function(e){if(e.key==="Enter")tryPin($("#pinIn").value,false);});
 async function init(){
+  renderHowto();
   $("#setDate").value=todayStr();$("#setMeal").value=defaultMeal();
   try{S.mine=JSON.parse(store("pv_mine")||"{}")||{};}catch(e){S.mine={};}
   renderDraft();renderCart();renderMenu();
