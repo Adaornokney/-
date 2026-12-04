@@ -102,6 +102,13 @@ td.num,th.num{text-align:right}
 .draft .dh:active{cursor:grabbing}
 .draft tr.dragging{background:rgba(37,99,235,.12);box-shadow:0 2px 10px rgba(0,0,0,.2);position:relative;z-index:2}
 .un{border-top:1px solid var(--line)}
+.mstrip{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px 2px 8px;cursor:grab;overscroll-behavior-x:contain}
+.mstrip.grab{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.mcard{flex:0 0 210px;scroll-snap-align:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;text-align:left;font:inherit;color:inherit}
+.mcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.mcard h3{margin:0 0 8px;font-size:15px}
+.mcard .r{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:14px}
+.mcard .r.big{font-weight:700;font-size:15px}
 .un summary{display:flex;justify-content:space-between;gap:12px;padding:10px 0;cursor:pointer;list-style:none;align-items:center}
 .un summary::-webkit-details-marker{display:none}
 .un summary .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
@@ -232,6 +239,7 @@ td.num,th.num{text-align:right}
   </section>
 
   <section id="tab-hist" class="wrap" style="gap:14px" hidden>
+    <div class="card"><h2>每月收支</h2><p class="muted" style="margin:0 0 8px">出＝這個月訂單總金額（你先付給店家的）；回＝其中已結清、已經收回來的；點一張卡片可切換下面的月份。左右滑動看其他月份。</p><div id="monthStrip" class="mstrip" tabindex="0" aria-label="每月收支，可左右滑動"></div></div>
     <div class="field"><label for="monthSel">月份</label><select id="monthSel"></select></div>
     <div class="card"><h2>每人本月合計</h2><p class="muted" style="margin:0 0 8px">「全部結清」會把這個人所有未結清的訂單一次結清（含其他月份）；只付某一餐的話，請到下面「每日明細」單筆按「已結清」。</p><span id="histMsg" class="msg" role="status"></span><div id="histPeople" class="scroll"></div></div>
     <div class="card"><h2>每日明細</h2><div id="histDays"></div></div>
@@ -396,8 +404,8 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null};
-var APP_VERSION="2026.12.04-a";
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{}};
+var APP_VERSION="2026.12.04-b";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -612,6 +620,38 @@ function renderSummary(){
   $("#sumText").value=t;
 }
 
+function renderMonthStrip(selMonth){
+  var box=$("#monthStrip");if(!box)return;
+  var m={};
+  S.hist.forEach(function(o){var k=o.date.slice(0,7),e=m[k]||(m[k]={out:0,back:0,n:0});e.out+=o.total;e.n++;if(o.paid)e.back+=o.total;});
+  var keys=Object.keys(m).sort();
+  if(!keys.length){box.innerHTML='<p class="muted" style="margin:0">還沒有紀錄。</p>';return;}
+  var prev=box.scrollLeft,first=!box.dataset.init;
+  box.innerHTML=keys.map(function(k){
+    var e=m[k],owe=e.out-e.back;
+    return '<button type="button" class="mcard'+(k===selMonth?" on":"")+'" data-act="pickmonth" data-m="'+k+'"><h3>'+k.replace("-"," 年 ")+' 月</h3>'+
+      '<div class="r big"><span>出</span><span class="mono">'+money(e.out)+'</span></div>'+
+      '<div class="r"><span>回（已結清）</span><span class="mono">'+money(e.back)+'</span></div>'+
+      '<div class="r" style="'+(owe?"color:var(--warn);font-weight:600":"color:var(--muted)")+'"><span>還沒收回</span><span class="mono">'+money(owe)+'</span></div>'+
+      '<div class="r muted" style="font-size:12px"><span>共 '+e.n+' 筆訂單</span></div></button>';
+  }).join("");
+  if(first){box.dataset.init="1";box.scrollLeft=box.scrollWidth;}else box.scrollLeft=prev;
+}
+(function(){
+  var down=null;
+  document.addEventListener("pointerdown",function(ev){
+    if(ev.pointerType!=="mouse"||ev.button!==0)return;
+    var b=ev.target.closest&&ev.target.closest("#monthStrip");if(!b)return;
+    down={b:b,x:ev.clientX,l:b.scrollLeft,moved:false};
+  });
+  document.addEventListener("pointermove",function(ev){
+    if(!down)return;var dx=ev.clientX-down.x;
+    if(Math.abs(dx)>4){down.moved=true;down.b.classList.add("grab");}
+    if(down.moved)down.b.scrollLeft=down.l-dx;
+  });
+  function up(){if(down){var d=down;down=null;d.b.classList.remove("grab");if(d.moved){window.__mstripDrag=true;setTimeout(function(){window.__mstripDrag=false;},0);}}}
+  document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
+})();
 function renderHistory(){
   var months={};S.hist.forEach(function(o){months[o.date.slice(0,7)]=1;});
   var cur=todayStr().slice(0,7);months[cur]=1;
@@ -627,13 +667,14 @@ function renderHistory(){
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.owe-a.owe||b.sum-a.sum;});
   var all=arr.reduce(function(a,p){return a+p.sum;},0),allOwe=arr.reduce(function(a,p){return a+p.owe;},0);
   $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+arr.map(function(p){return '<tr><td>'+esc(p.n)+'</td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>';}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
-  var days={};list.forEach(function(o){var k=o.date+"_"+o.meal;(days[k]||(days[k]=[])).push(o);});
+  renderMonthStrip(month);
+  var days={};list.forEach(function(o){var k=o.date+"_"+o.meal+"_"+(o.menuKey||"");(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
   $("#histDays").innerHTML=keys.length?keys.map(function(k){
     var os=days[k],sum=os.reduce(function(a,o){return a+o.total;},0),f=os[0];
-    return '<div class="ord"><div class="meta"><span class="who">'+esc(dayLabel(f.date))+" "+esc(MEAL[f.meal]||"")+(f.shop?" · "+esc(f.shop):"")+'</span><span class="mono">'+money(sum)+'</span></div>'+
+    return '<details class="un dy" data-k="'+esc(k)+'"'+(S.openDay[k]?" open":"")+'><summary><span class="nm">'+esc(dayLabel(f.date))+" "+esc(MEAL[f.meal]||"")+(f.shop?" · "+esc(f.shop):"")+'</span><span class="mono" style="font-weight:700">'+money(sum)+'</span></summary><div class="ord" style="margin:0 0 6px">'+
       os.slice().reverse().map(function(o){return '<div class="line" style="align-items:center'+(o.paid?';opacity:.65':'')+'"><span style="min-width:0;overflow-wrap:anywhere">'+esc(o.person)+'：'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span><span style="display:flex;gap:8px;align-items:center;flex-shrink:0"><span class="mono">'+money(o.total)+'</span>'+
-        (o.paid?'<span class="pill">已結清</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div>';
+        (o.paid?'<span class="pill">已結清</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">—</p>';
 }
 
@@ -741,7 +782,8 @@ $("#copyAcct").addEventListener("click",function(){
   try{navigator.clipboard.writeText(t).then(ok,function(){selAcct();});}catch(e){selAcct();}
   function selAcct(){var r=document.createRange();r.selectNodeContents($("#acctNo"));var g=getSelection();g.removeAllRanges();g.addRange(r);b.textContent="已選取，請長按複製";}
 });
-document.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains("un")){if(d.open)S.openUn[d.dataset.p]=1;else delete S.openUn[d.dataset.p];}},true);
+document.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains("dy")){if(d.open)S.openDay[d.dataset.k]=1;else delete S.openDay[d.dataset.k];return;}
+  if(d&&d.classList&&d.classList.contains("un")){if(d.open)S.openUn[d.dataset.p]=1;else delete S.openUn[d.dataset.p];}},true);
 function setAdminTabs(on){document.querySelectorAll("#tabs [data-admin]").forEach(function(b){b.hidden=!on;});}
 function showTab(t){
   S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="hist"&&S.admin)loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
@@ -783,6 +825,7 @@ document.addEventListener("click",function(ev){
     b.disabled=true;
     call("deleteOrder",b.dataset.id,S.admin?S.pin:"",S.mine[b.dataset.id]||"").then(function(){return refresh();}).catch(function(e){b.disabled=false;msg($("#submitMsg"),dbError(e),"err");});return;
   }
+  if(act==="pickmonth"){if(window.__mstripDrag)return;$("#monthSel").value=b.dataset.m;renderHistory();return;}
   if(act==="fixprice"){S.fix={n:b.dataset.n,p:Number(b.dataset.p)};S.fixOrd=null;renderSummary();var fi=$("#fixIn");if(fi){fi.focus();fi.select();}return;}
   if(act==="fixcancel"){S.fix=null;renderSummary();return;}
   if(act==="fixsave"){
@@ -1026,9 +1069,10 @@ async function loadPayLog(){if(!S.admin)return;try{S.payLog=await call("getPayLo
 var payArm=null,payTimer=null;
 function disarmPay(){var b=payArm;payArm=null;clearTimeout(payTimer);if(b&&b.isConnected){b.textContent=b.dataset.t||"全部結清";}}
 async function tryPin(pin,silent){
-  var ok=false;try{ok=await call("verifyPin",pin);}catch(e){}
+  var ok=false,err="";try{ok=await call("verifyPin",pin);}catch(e){err=dbError(e);}
   if(ok){S.admin=true;S.pin=pin;store("pv_pin",pin);setAdminTabs(true);$("#adminBtn").hidden=true;$("#logoutBtn").hidden=false;$("#pinCard").hidden=true;renderAll();if(!silent)refresh().catch(function(){});}
-  else if(!silent){msg($("#pinMsg"),"密碼不對。","err");}
+  else if(!silent){msg($("#pinMsg"),err||"密碼不對。","err");}
+  else if(err.indexOf("密碼")>=0&&err.indexOf("鎖定")<0){store("pv_pin","");}
   return ok;
 }
 $("#adminBtn").addEventListener("click",function(){var c=$("#pinCard");c.hidden=!c.hidden;if(!c.hidden)$("#pinIn").focus();});
