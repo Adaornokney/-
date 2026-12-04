@@ -417,8 +417,8 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{}};
-var APP_VERSION="2026.12.04-j";
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false};
+var APP_VERSION="2026.12.04-k";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -685,7 +685,7 @@ function renderHistory(){
   S.hist.forEach(function(o){if(!o.paid){var p=pp(o.person);p.owe+=o.total;p.oweN++;}});
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.owe-a.owe||b.sum-a.sum;});
   var all=arr.reduce(function(a,p){return a+p.sum;},0),allOwe=arr.reduce(function(a,p){return a+p.owe;},0);
-  $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+arr.map(function(p){var pk=nameKey(p.n),op=S.openPerson[pk];return '<tr><td><button type="button" class="pnm" data-act="pexp" data-pk="'+esc(pk)+'" aria-expanded="'+(op?"true":"false")+'"><span class="car">'+(op?"▾":"▸")+'</span>'+esc(p.n)+'</button></td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>'+(op?personDetail(pk):"");}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
+  $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+arr.map(function(p){var pk=nameKey(p.n),op=S.openPerson[pk];return '<tr><td><button type="button" class="pnm" data-act="pexp" data-pk="'+esc(pk)+'" aria-expanded="'+(op?"true":"false")+'"><span class="car">'+(op?"▾":"▸")+'</span>'+esc(p.n)+'</button></td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN&&S.admin?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>'+(op?personDetail(pk):"");}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
   renderMonthStrip(month);
   var days={};list.forEach(function(o){var k=o.date+"_"+o.meal+"_"+(o.menuKey||"");(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
@@ -693,7 +693,7 @@ function renderHistory(){
     var os=days[k],sum=os.reduce(function(a,o){return a+o.total;},0),f=os[0];
     return '<details class="un dy" data-k="'+esc(k)+'"'+(S.openDay[k]?" open":"")+'><summary><span class="nm">'+esc(dayLabel(f.date))+" "+esc(MEAL[f.meal]||"")+(f.shop?" · "+esc(f.shop):"")+'</span><span class="mono" style="font-weight:700">'+money(sum)+'</span></summary><div class="ord" style="margin:0 0 6px">'+
       os.slice().reverse().map(function(o){return '<div class="line" style="align-items:center'+(o.paid?';opacity:.65':'')+'"><span style="min-width:0;overflow-wrap:anywhere">'+esc(o.person)+'：'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span><span style="display:flex;gap:8px;align-items:center;flex-shrink:0"><span class="mono">'+money(o.total)+'</span>'+
-        (o.paid?'<span class="pill">已結清</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div></details>';
+        (!S.admin?(o.paid?'<span class="pill">已結清</span>':'<span class="pill" style="background:transparent;color:var(--warn)">未結清</span>'):o.paid?'<span class="pill">已結清</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">—</p>';
 }
 
@@ -759,7 +759,7 @@ function renderAll(){
   renderTop();renderMenu();renderCart();renderDrinkOpts();renderToday();renderNames();
   var no=noOpen();$("#orderBody").hidden=no;$("#closedNotice").hidden=!no;if(no)$("#bar").hidden=true;renderRecent();
   renderUnpaid();renderPay();
-  if(S.admin){renderSummary();renderHistory();}
+  if(S.admin){renderSummary();renderHistory();}else if(S.viewer){renderHistory();}
 }
 function renderUnpaid(){
   var box=$("#unpaidBox");
@@ -803,9 +803,9 @@ $("#copyAcct").addEventListener("click",function(){
 });
 document.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains("dy")){if(d.open)S.openDay[d.dataset.k]=1;else delete S.openDay[d.dataset.k];return;}
   if(d&&d.classList&&d.classList.contains("un")){if(d.open)S.openUn[d.dataset.p]=1;else delete S.openUn[d.dataset.p];}},true);
-function setAdminTabs(on){document.querySelectorAll("#tabs [data-admin]").forEach(function(b){b.hidden=!on;});}
+function setAdminTabs(on,viewer){document.querySelectorAll("#tabs [data-admin]").forEach(function(b){b.hidden=!(on||(viewer&&b.dataset.tab==="hist"));});}
 function showTab(t){
-  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="hist"&&S.admin)loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
+  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
   ["order","unpaid","pay","howto","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
@@ -1000,7 +1000,7 @@ $("#openBtn").addEventListener("click",async function(){
   try{await call("setActive",S.pin,m.key);S.picked=false;await refresh();}catch(e){msg($("#copyMsg"),dbError(e),"err");}
 });
 $("#logoutBtn").addEventListener("click",function(){
-  S.admin=false;S.pin="";S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
+  S.admin=false;S.viewer=false;S.pin="";S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
   try{localStorage.removeItem("pv_pin");}catch(e){}
   $("#histPeople").innerHTML="";$("#histDays").innerHTML="";$("#rawText").value="";$("#pinIn").value="";msg($("#pinMsg"),"");
   renderDraft();setAdminTabs(false);$("#logoutBtn").hidden=true;$("#adminBtn").hidden=false;
@@ -1069,7 +1069,7 @@ $("#shopPlatOk").addEventListener("click",function(){
 async function refresh(){
   var st=await call("getState",S.admin?S.pin:"");
   S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;$("#banner").hidden=true;
-  if(S.admin&&S.tab==="hist"){try{S.hist=await call("getHistory",S.pin);}catch(e){}}
+  if((S.admin||S.viewer)&&S.tab==="hist"){try{S.hist=await call("getHistory",S.pin);}catch(e){}}
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
   renderAll();
 }
@@ -1082,15 +1082,15 @@ function renderPayLog(){
     var d=new Date(r.ts),t=pad2(d.getMonth()+1)+"/"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
     var undo=r.action==="還原未結清"||r.action==="還原整人結清";
     return '<details class="un"><summary><span style="min-width:0;overflow-wrap:anywhere"><span class="mono muted">'+t+'</span>　<b>'+esc(r.person)+'</b>　'+esc(r.action)+(r.count>1?'（'+r.count+'筆）':'')+(r.undone?' <span class="pill">已還原</span>':'')+'</span><span class="mono" style="'+(undo?'color:var(--warn)':'')+'">'+(undo?'−':'')+money(r.amount)+'</span></summary><div style="padding:4px 0 8px">'+
-      String(r.detail||"").split("；").map(function(x){return '<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(x)+'</div>';}).join("")+(r.canUndo&&!r.undone?'<div style="margin-top:6px"><button class="ghost danger" style="padding:4px 12px" data-act="undoall" data-row="'+r.row+'" data-name="'+esc(r.person)+'" data-amt="'+r.amount+'">還原這次整人結清</button></div>':"")+'</div></details>';
+      String(r.detail||"").split("；").map(function(x){return '<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(x)+'</div>';}).join("")+(r.canUndo&&!r.undone&&S.admin?'<div style="margin-top:6px"><button class="ghost danger" style="padding:4px 12px" data-act="undoall" data-row="'+r.row+'" data-name="'+esc(r.person)+'" data-amt="'+r.amount+'">還原這次整人結清</button></div>':"")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">還沒有結清紀錄。</p>';
 }
-async function loadPayLog(){if(!S.admin)return;try{S.payLog=await call("getPayLog",S.pin);}catch(e){}renderPayLog();}
+async function loadPayLog(){if(!S.admin&&!S.viewer)return;try{S.payLog=await call("getPayLog",S.pin);}catch(e){}renderPayLog();}
 var payArm=null,payTimer=null;
 function disarmPay(){var b=payArm;payArm=null;clearTimeout(payTimer);if(b&&b.isConnected){b.textContent=b.dataset.t||"全部結清";}}
 async function tryPin(pin,silent){
   var ok=false,err="";try{ok=await call("verifyPin",pin);}catch(e){err=dbError(e);}
-  if(ok){S.admin=true;S.pin=pin;store("pv_pin",pin);setAdminTabs(true);$("#adminBtn").hidden=true;$("#logoutBtn").hidden=false;$("#pinCard").hidden=true;renderAll();if(!silent)refresh().catch(function(){});}
+  if(ok){var vw=ok==="viewer";S.admin=!vw;S.viewer=vw;S.pin=pin;store("pv_pin",pin);setAdminTabs(!vw,vw);$("#adminBtn").hidden=true;$("#logoutBtn").hidden=false;$("#pinCard").hidden=true;renderAll();if(!silent)refresh().catch(function(){});}
   else if(!silent){msg($("#pinMsg"),err||"密碼不對。","err");}
   else if(err.indexOf("密碼")>=0&&err.indexOf("鎖定")<0){store("pv_pin","");}
   return ok;
