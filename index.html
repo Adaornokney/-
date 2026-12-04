@@ -136,9 +136,10 @@ html.standalone,html.standalone body{height:100%;overflow:hidden}
 html.standalone body{margin-block:0;padding-block:0;overscroll-behavior:none}
 html.standalone #app{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;height:auto;margin:0 auto;display:flex;flex-direction:column;gap:0;max-width:720px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 html.standalone .sticky{position:static;margin-top:0;flex:none;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+html.pwa .sticky{padding-top:calc(34px + env(safe-area-inset-top,0px))}
 html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:14px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 </style>
-<script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios||window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("standalone");}catch(e){}})();</script>
+<script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap" id="app">
@@ -418,7 +419,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false};
-var APP_VERSION="2026.12.04-m";
+var APP_VERSION="2026.12.04-n";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
