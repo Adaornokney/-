@@ -13,7 +13,7 @@
 <meta name="description" content="點餐、查看未結清金額">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=3">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F3F6FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1620" media="(prefers-color-scheme: dark)">
 <title>我訂</title>
@@ -130,16 +130,15 @@ td.num,th.num{text-align:right}
 #menuTitle{font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:10px}
 #menuTitle:empty{display:none}
 .pnm{background:none;border:0;padding:2px 0;font:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;gap:6px;align-items:center;min-height:32px}.pnm .car{color:var(--muted);font-size:12px;width:12px}.pdbox{background:var(--soft,rgba(127,127,127,.08));border-radius:8px;padding:8px 10px}.pdbox .line{padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}.pdbox .line:first-of-type{border-top:0}
-html.standalone body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#0F1620;z-index:60;pointer-events:none}
 #scroller{display:contents}
-/* 加到桌面（獨立視窗）時：只讓內容區自己捲動，標題列固定不動，捲動的內容就不會跑到狀態列底下變半透明 */
+/* iPhone／iPad（Safari 或加到桌面）：只讓內容區自己捲動，標題列固定不動，捲動的內容就不會跑到狀態列底下變半透明 */
 html.standalone,html.standalone body{height:100%;overflow:hidden}
 html.standalone body{margin-block:0;padding-block:0;overscroll-behavior:none}
-html.standalone #app{height:100%;display:flex;flex-direction:column;gap:0;max-width:720px}
+html.standalone #app{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;height:auto;margin:0 auto;display:flex;flex-direction:column;gap:0;max-width:720px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 html.standalone .sticky{position:static;margin-top:0;flex:none;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:14px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 </style>
-<script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("standalone");}catch(e){}})();</script>
+<script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);if(ios||window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("standalone");}catch(e){}})();</script>
 </head>
 <body>
 <div class="wrap" id="app">
@@ -419,7 +418,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false};
-var APP_VERSION="2026.12.04-l";
+var APP_VERSION="2026.12.04-m";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
