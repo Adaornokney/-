@@ -92,6 +92,9 @@ td.num,th.num{text-align:right}
 .empty{padding:18px 4px;color:var(--muted)}
 .draft input{padding:6px 8px}
 .draft button{white-space:nowrap;padding:6px 10px}
+.draft .dh{width:34px;text-align:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--muted,#8a94a6);font-size:20px;line-height:1;letter-spacing:-2px}
+.draft .dh:active{cursor:grabbing}
+.draft tr.dragging{background:rgba(37,99,235,.12);box-shadow:0 2px 10px rgba(0,0,0,.2);position:relative;z-index:2}
 .un{border-top:1px solid var(--line)}
 .un summary{display:flex;justify-content:space-between;gap:12px;padding:10px 0;cursor:pointer;list-style:none;align-items:center}
 .un summary::-webkit-details-marker{display:none}
@@ -579,9 +582,45 @@ function renderHistory(){
 function renderDraft(){
   var box=$("#draftBox");
   if(!S.draft.length){box.innerHTML='<p class="muted" style="margin:0">還沒有品項。貼上內容後按辨識，或直接新增一列。</p>';return;}
-  box.innerHTML='<table class="draft"><thead><tr><th>品名</th><th class="num" style="width:110px">金額</th><th style="width:72px"></th></tr></thead><tbody>'+
-    S.draft.map(function(r,i){return '<tr><td><input type="text" data-i="'+i+'" data-f="name" value="'+esc(r.name)+'" aria-label="品名"></td><td><input type="number" min="0" step="1" data-i="'+i+'" data-f="price" value="'+esc(r.price)+'" aria-label="金額"></td><td><button class="ghost danger" data-act="delrow" data-i="'+i+'">刪除</button></td></tr>';}).join("")+'</tbody></table>';
+  box.innerHTML='<table class="draft"><thead><tr><th style="width:34px"></th><th>品名</th><th class="num" style="width:110px">金額</th><th style="width:72px"></th></tr></thead><tbody>'+
+    S.draft.map(function(r,i){return '<tr data-i="'+i+'"><td class="dh" title="按住拖曳排序" aria-label="拖曳排序">⋮⋮</td><td><input type="text" data-i="'+i+'" data-f="name" value="'+esc(r.name)+'" aria-label="品名"></td><td><input type="number" min="0" step="1" data-i="'+i+'" data-f="price" value="'+esc(r.price)+'" aria-label="金額"></td><td><button class="ghost danger" data-act="delrow" data-i="'+i+'">刪除</button></td></tr>';}).join("")+'</tbody></table>';
 }
+
+(function(){
+  var drag=null;
+  function rowsOf(tb){return [].slice.call(tb.children);}
+  document.addEventListener("pointerdown",function(ev){
+    var h=ev.target.closest&&ev.target.closest("#draftBox .dh");if(!h)return;
+    var tr=h.parentNode,tb=tr.parentNode;
+    drag={tr:tr,tb:tb,id:ev.pointerId,h:h};
+    tr.classList.add("dragging");
+    try{h.setPointerCapture(ev.pointerId);}catch(e){}
+    ev.preventDefault();
+  });
+  document.addEventListener("pointermove",function(ev){
+    if(!drag||ev.pointerId!==drag.id)return;
+    var y=ev.clientY,rows=rowsOf(drag.tb),tr=drag.tr,placed=false;
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i];if(r===tr)continue;
+      var b=r.getBoundingClientRect();
+      if(y<b.top+b.height/2){if(tr.nextSibling!==r)drag.tb.insertBefore(tr,r);placed=true;break;}
+    }
+    if(!placed&&drag.tb.lastChild!==tr)drag.tb.appendChild(tr);
+    var vh=window.innerHeight;
+    if(y<70)window.scrollBy(0,-14);else if(y>vh-70)window.scrollBy(0,14);
+  });
+  function end(ev){
+    if(!drag||(ev&&ev.pointerId!==drag.id))return;
+    var order=rowsOf(drag.tb).map(function(r){return +r.dataset.i;});
+    drag.tr.classList.remove("dragging");
+    drag=null;
+    var moved=order.some(function(v,i){return v!==i;});
+    if(moved){S.draft=order.map(function(i){return S.draft[i];});}
+    renderDraft();
+  }
+  document.addEventListener("pointerup",end);
+  document.addEventListener("pointercancel",end);
+})();
 
 function fillOpts(sel,list){
   var sig=list.join("|");
