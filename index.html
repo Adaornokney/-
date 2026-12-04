@@ -417,7 +417,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{}};
-var APP_VERSION="2026.12.04-h";
+var APP_VERSION="2026.12.04-i";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -635,7 +635,7 @@ function renderSummary(){
 function renderMonthStrip(selMonth){
   var box=$("#monthStrip");if(!box)return;
   var m={};
-  S.hist.forEach(function(o){if(/^legacy-/.test(o.menuKey))return;var k=o.date.slice(0,7),e=m[k]||(m[k]={out:0,back:0,n:0});e.out+=o.total;e.n++;if(o.paid)e.back+=o.total;});
+  S.hist.forEach(function(o){var k=o.date.slice(0,7),e=m[k]||(m[k]={out:0,back:0,n:0});e.out+=o.total;e.n++;if(o.paid)e.back+=o.total;});
   var keys=Object.keys(m).sort();
   if(!keys.length){box.innerHTML='<p class="muted" style="margin:0">還沒有紀錄。</p>';return;}
   var prev=box.scrollLeft,first=!box.dataset.init;
