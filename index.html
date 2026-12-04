@@ -129,6 +129,7 @@ td.num,th.num{text-align:right}
 .sticky{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));margin-top:calc(-10px - env(safe-area-inset-top,0px))}
 #menuTitle{font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:10px}
 #menuTitle:empty{display:none}
+.pnm{background:none;border:0;padding:2px 0;font:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;gap:6px;align-items:center;min-height:32px}.pnm .car{color:var(--muted);font-size:12px;width:12px}.pdbox{background:var(--soft,rgba(127,127,127,.08));border-radius:8px;padding:8px 10px}.pdbox .line{padding:6px 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}.pdbox .line:first-of-type{border-top:0}
 #scroller{display:contents}
 /* 加到桌面（獨立視窗）時：只讓內容區自己捲動，標題列固定不動，捲動的內容就不會跑到狀態列底下變半透明 */
 html.standalone,html.standalone body{height:100%;overflow:hidden}
@@ -416,8 +417,8 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{}};
-var APP_VERSION="2026.12.04-i";
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{}};
+var APP_VERSION="2026.12.04-j";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -664,6 +665,12 @@ function renderMonthStrip(selMonth){
   function up(){if(down){var d=down;down=null;d.b.classList.remove("grab");if(d.moved){window.__mstripDrag=true;setTimeout(function(){window.__mstripDrag=false;},0);}}}
   document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
 })();
+function personDetail(pk){
+  var rows=S.hist.filter(function(o){return nameKey(o.person)===pk;}).sort(function(a,b){return b.date.localeCompare(a.date)||String(b.time||"").localeCompare(String(a.time||""));});
+  var due=0,paid=0;rows.forEach(function(o){if(o.paid)paid+=o.total;else due+=o.total;});
+  return '<tr class="pdet"><td colspan="5"><div class="pdbox"><div class="muted" style="font-size:13px;margin-bottom:4px">共 '+rows.length+' 筆・未結清 '+money(due)+'・已結清 '+money(paid)+'</div>'+
+    rows.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span style="flex-shrink:0;text-align:right"><span class="mono">'+money(o.total)+'</span><br><span style="font-size:12px;color:'+(o.paid?'var(--muted)':'var(--warn)')+'">'+(o.paid?"已結清":"未結清")+'</span></span></div>';}).join("")+'</div></td></tr>';
+}
 function renderHistory(){
   var months={};S.hist.forEach(function(o){months[o.date.slice(0,7)]=1;});
   var cur=todayStr().slice(0,7);months[cur]=1;
@@ -678,7 +685,7 @@ function renderHistory(){
   S.hist.forEach(function(o){if(!o.paid){var p=pp(o.person);p.owe+=o.total;p.oweN++;}});
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.owe-a.owe||b.sum-a.sum;});
   var all=arr.reduce(function(a,p){return a+p.sum;},0),allOwe=arr.reduce(function(a,p){return a+p.owe;},0);
-  $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+arr.map(function(p){return '<tr><td>'+esc(p.n)+'</td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>';}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
+  $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+arr.map(function(p){var pk=nameKey(p.n),op=S.openPerson[pk];return '<tr><td><button type="button" class="pnm" data-act="pexp" data-pk="'+esc(pk)+'" aria-expanded="'+(op?"true":"false")+'"><span class="car">'+(op?"▾":"▸")+'</span>'+esc(p.n)+'</button></td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>'+(op?personDetail(pk):"");}).join("")+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
   renderMonthStrip(month);
   var days={};list.forEach(function(o){var k=o.date+"_"+o.meal+"_"+(o.menuKey||"");(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
@@ -837,6 +844,7 @@ document.addEventListener("click",function(ev){
     b.disabled=true;
     call("deleteOrder",b.dataset.id,S.admin?S.pin:"",S.mine[b.dataset.id]||"").then(function(){return refresh();}).catch(function(e){b.disabled=false;msg($("#submitMsg"),dbError(e),"err");});return;
   }
+  if(act==="pexp"){var k=b.dataset.pk;if(S.openPerson[k])delete S.openPerson[k];else S.openPerson[k]=1;renderHistory();return;}
   if(act==="pickmonth"){if(window.__mstripDrag)return;$("#monthSel").value=b.dataset.m;renderHistory();return;}
   if(act==="fixprice"){S.fix={n:b.dataset.n,p:Number(b.dataset.p)};S.fixOrd=null;renderSummary();var fi=$("#fixIn");if(fi){fi.focus();fi.select();}return;}
   if(act==="fixcancel"){S.fix=null;renderSummary();return;}
