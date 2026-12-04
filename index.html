@@ -623,7 +623,7 @@ function renderSummary(){
 function renderMonthStrip(selMonth){
   var box=$("#monthStrip");if(!box)return;
   var m={};
-  S.hist.forEach(function(o){var k=o.date.slice(0,7),e=m[k]||(m[k]={out:0,back:0,n:0});e.out+=o.total;e.n++;if(o.paid)e.back+=o.total;});
+  S.hist.forEach(function(o){if(/^legacy-/.test(o.menuKey))return;var k=o.date.slice(0,7),e=m[k]||(m[k]={out:0,back:0,n:0});e.out+=o.total;e.n++;if(o.paid)e.back+=o.total;});
   var keys=Object.keys(m).sort();
   if(!keys.length){box.innerHTML='<p class="muted" style="margin:0">還沒有紀錄。</p>';return;}
   var prev=box.scrollLeft,first=!box.dataset.init;
