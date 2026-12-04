@@ -396,7 +396,7 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:""};
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null};
 var APP_VERSION="2026.12.04-a";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
@@ -575,9 +575,15 @@ function renderToday(){
 
 function aggregate(list){
   var map={},order=[],hasOpt=false;
-  list.forEach(function(o){if(o.opt)hasOpt=true;o.items.forEach(function(i){var k=i.n+"|"+i.p+"|"+(o.opt||"");if(!map[k]){map[k]={n:i.n+(o.opt?"（"+o.opt+"）":""),p:i.p,q:0};order.push(k);}map[k].q+=i.q;});});
+  list.forEach(function(o){if(o.opt)hasOpt=true;o.items.forEach(function(i){var k=i.n+"|"+i.p+"|"+(o.opt||"");if(!map[k]){map[k]={n:i.n+(o.opt?"（"+o.opt+"）":""),raw:i.n,p:i.p,q:0};order.push(k);}map[k].q+=i.q;});});
   if(hasOpt)order.sort();
   return order.map(function(k){return map[k];});
+}
+function fixCount(n,p){var c=0;menuOrders().forEach(function(o){o.items.forEach(function(i){if(i.n===n&&i.p===p)c+=i.q;});});return c;}
+function fixDone(r){
+  S.fix=null;S.fixOrd=null;
+  var t=r&&r.updated!==undefined?"已更新 "+r.updated+" 筆訂單"+(r.skipped?"，另有 "+r.skipped+" 筆已結清未更動（要改請先到記帳還原）":"")+"。":"已更新價格。";
+  return refresh().then(function(){msg($("#copyMsg"),t,"ok");});
 }
 function renderSummary(){
   var m=curMenu(),list=menuOrders();
@@ -585,10 +591,20 @@ function renderSummary(){
   if(!m){$("#sumTable").innerHTML='<p class="muted">沒有選到菜單。</p>';$("#sumPeople").innerHTML="";$("#sumText").value="";cb.hidden=true;$("#openBtn").hidden=true;return;}
   cb.hidden=false;cb.textContent=m.closed?"重新開放收單":"截止收單";var ob=$("#openBtn");ob.hidden=false;ob.disabled=m.key===S.active;ob.textContent=m.key===S.active?"目前大家看到這份":"設為大家看到的菜單";
   var agg=aggregate(list),total=list.reduce(function(a,o){return a+o.total;},0),cnt=agg.reduce(function(a,r){return a+r.q;},0);
-  $("#sumTable").innerHTML=agg.length?'<table><thead><tr><th>品項</th><th class="num">單價</th><th class="num">數量</th><th class="num">小計</th></tr></thead><tbody>'+
-    agg.map(function(r){return '<tr><td>'+esc(r.n)+'</td><td class="num mono">'+money(r.p)+'</td><td class="num mono">'+r.q+'</td><td class="num mono">'+money(r.p*r.q)+'</td></tr>';}).join("")+
-    '<tr><td><b>合計</b></td><td></td><td class="num mono"><b>'+cnt+'</b></td><td class="num mono"><b>'+money(total)+'</b></td></tr></tbody></table>':'<p class="muted">還沒有人點餐。</p>';
-  $("#sumPeople").innerHTML=list.length?list.map(function(o){return '<div class="ord"><div class="meta"><span class="who">'+esc(o.person)+'</span><span class="mono">'+money(o.total)+'</span></div><div>'+esc(ordLine(o))+'</div>'+(o.note?'<div class="muted">備註：'+esc(o.note)+'</div>':"")+'</div>';}).join(""):'<p class="muted" style="margin:0">—</p>';
+  $("#sumTable").innerHTML=agg.length?'<table><thead><tr><th>品項</th><th class="num">單價</th><th class="num">數量</th><th class="num">小計</th><th></th></tr></thead><tbody>'+
+    agg.map(function(r){
+      var fx=S.fix&&S.fix.n===r.raw&&S.fix.p===r.p;
+      var cell=fx?'<input id="fixIn" type="number" min="1" step="1" value="'+r.p+'" style="width:84px;padding:4px 6px" aria-label="新單價">':money(r.p);
+      var main='<tr><td>'+esc(r.n)+'</td><td class="num mono">'+cell+'</td><td class="num mono">'+r.q+'</td><td class="num mono">'+money(r.p*r.q)+'</td><td class="num">'+(fx?'<button class="primary" style="padding:3px 10px" data-act="fixsave">儲存</button> <button class="ghost" style="padding:3px 10px" data-act="fixcancel">取消</button>':'<button class="ghost" style="padding:3px 10px" data-act="fixprice" data-n="'+esc(r.raw)+'" data-p="'+r.p+'">改價</button>')+'</td></tr>';
+      return main+(fx?'<tr><td colspan="5" class="muted" style="font-size:13px">會把這份菜單裡所有「'+esc(r.raw)+'」'+money(r.p)+' 的訂單（共 '+fixCount(r.raw,r.p)+' 份）一起改成新價格；已結清的訂單不會動。</td></tr>':"");
+    }).join("")+
+    '<tr><td><b>合計</b></td><td></td><td class="num mono"><b>'+cnt+'</b></td><td class="num mono"><b>'+money(total)+'</b></td><td></td></tr></tbody></table>':'<p class="muted">還沒有人點餐。</p>';
+  $("#sumPeople").innerHTML=list.length?list.map(function(o){
+    var ed=S.fixOrd===o.id;
+    var body=ed?o.items.map(function(i,k){return '<div class="line" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">'+esc(i.n)+' × '+i.q+'</span><span>單價 <input class="opin" data-k="'+k+'" type="number" min="1" step="1" value="'+i.p+'" style="width:84px;padding:4px 6px" aria-label="單價"></span></div>';}).join("")+
+      '<div style="display:flex;gap:8px;margin-top:6px"><button class="primary" style="padding:4px 12px" data-act="ordsave" data-id="'+esc(o.id)+'">儲存價格</button><button class="ghost" style="padding:4px 12px" data-act="ordcancel">取消</button></div>':
+      '<div>'+esc(ordLine(o))+'</div>';
+    return '<div class="ord"><div class="meta"><span class="who">'+esc(o.person)+'</span><span class="mono">'+money(o.total)+'</span></div>'+body+(o.note?'<div class="muted">備註：'+esc(o.note)+'</div>':"")+(ed?"":'<button class="ghost" style="margin-top:6px;padding:3px 10px" data-act="ordprice" data-id="'+esc(o.id)+'">改這筆的價格</button>')+'</div>';}).join(""):'<p class="muted" style="margin:0">—</p>';
   var t=menuLabel(m)+"\n";
   agg.forEach(function(r){t+=r.n+" ×"+r.q+"\n";});
   t+="合計 "+money(total)+"（共 "+cnt+" 份）\n\n";
@@ -767,6 +783,24 @@ document.addEventListener("click",function(ev){
     b.disabled=true;
     call("deleteOrder",b.dataset.id,S.admin?S.pin:"",S.mine[b.dataset.id]||"").then(function(){return refresh();}).catch(function(e){b.disabled=false;msg($("#submitMsg"),dbError(e),"err");});return;
   }
+  if(act==="fixprice"){S.fix={n:b.dataset.n,p:Number(b.dataset.p)};S.fixOrd=null;renderSummary();var fi=$("#fixIn");if(fi){fi.focus();fi.select();}return;}
+  if(act==="fixcancel"){S.fix=null;renderSummary();return;}
+  if(act==="fixsave"){
+    var nv=Number($("#fixIn").value),f=S.fix,m0=curMenu();
+    if(!f||!m0)return;
+    if(!(nv>0)){msg($("#copyMsg"),"請輸入大於 0 的價格。","err");return;}
+    if(nv===f.p){S.fix=null;renderSummary();return;}
+    b.disabled=true;
+    call("setItemPrice",S.pin,m0.key,f.n,f.p,nv).then(fixDone).catch(function(e){b.disabled=false;msg($("#copyMsg"),dbError(e),"err");});return;
+  }
+  if(act==="ordprice"){S.fixOrd=b.dataset.id;S.fix=null;renderSummary();return;}
+  if(act==="ordcancel"){S.fixOrd=null;renderSummary();return;}
+  if(act==="ordsave"){
+    var ps=[].map.call(document.querySelectorAll("#sumPeople .opin"),function(x){return Number(x.value);});
+    if(ps.some(function(v){return !(v>0);})){msg($("#copyMsg"),"每個品項的價格都要大於 0。","err");return;}
+    b.disabled=true;
+    call("setOrderPrices",S.pin,b.dataset.id,ps).then(function(){return fixDone();}).catch(function(e){b.disabled=false;msg($("#copyMsg"),dbError(e),"err");});return;
+  }
   if(act==="editord"){startEdit(b.dataset.id);return;}
   if(act==="delrow"){S.draft.splice(+b.dataset.i,1);renderDraft();return;}
 });
@@ -775,7 +809,7 @@ document.addEventListener("input",function(ev){
   if(t.dataset&&t.dataset.f&&t.dataset.i!==undefined){var r=S.draft[+t.dataset.i];if(!r)return;r[t.dataset.f]=t.dataset.f==="price"?t.value:t.value;}
 });
 $("#q").addEventListener("input",renderMenu);
-$("#menuSel").addEventListener("change",function(e){S.sel=e.target.value;S.picked=true;S.cart={};resetEdit();renderAll();});
+$("#menuSel").addEventListener("change",function(e){S.sel=e.target.value;S.picked=true;S.cart={};S.fix=null;S.fixOrd=null;resetEdit();renderAll();});
 $("#nameSel").addEventListener("change",function(){var v=this.value;setNameMode();if(v===NEWNAME)$("#nameIn").focus();else if(v)store("pv_name",v);});
 $("#barGo").addEventListener("click",function(){$("#orderCard").scrollIntoView({behavior:"smooth",block:"center"});$("#nameSel").focus();});
 $("#monthSel").addEventListener("change",renderHistory);
