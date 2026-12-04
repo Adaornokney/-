@@ -129,10 +129,18 @@ td.num,th.num{text-align:right}
 .sticky{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding-top:calc(10px + env(safe-area-inset-top,0px));margin-top:calc(-10px - env(safe-area-inset-top,0px))}
 #menuTitle{font-size:22px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:10px}
 #menuTitle:empty{display:none}
+#scroller{display:contents}
+/* 加到桌面（獨立視窗）時：只讓內容區自己捲動，標題列固定不動，捲動的內容就不會跑到狀態列底下變半透明 */
+html.standalone,html.standalone body{height:100%;overflow:hidden}
+html.standalone body{margin-block:0;padding-block:0;overscroll-behavior:none}
+html.standalone #app{height:100%;display:flex;flex-direction:column;gap:0;max-width:720px}
+html.standalone .sticky{position:static;margin-top:0;flex:none;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-top:14px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 </style>
+<script>(function(){try{if(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches))document.documentElement.classList.add("standalone");}catch(e){}})();</script>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="app">
   <div class="sticky">
   <div class="top">
     <h1 class="brand"><img src="header-logo.png?v=1" alt="我訂" height="34">訂餐系統</h1>
@@ -158,6 +166,7 @@ td.num,th.num{text-align:right}
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false">菜單設定</button>
   </nav>
   </div>
+  <div id="scroller">
 
   <section id="tab-order" class="wrap" style="gap:14px">
     <div id="closedNotice" class="card" hidden><p style="margin:0;text-align:center;padding:18px 0"><b>目前沒有開放中的訂單</b><br><span class="muted">請等管理者開單後再回來點餐。</span></p></div>
@@ -303,6 +312,7 @@ td.num,th.num{text-align:right}
     </div>
   </section>
   <div id="verTag" class="vertag"></div>
+  </div>
 </div>
 
 <script>
@@ -407,7 +417,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{}};
-var APP_VERSION="2026.12.04-g";
+var APP_VERSION="2026.12.04-h";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -708,7 +718,7 @@ function renderDraft(){
     }
     if(!placed&&drag.tb.lastChild!==tr)drag.tb.appendChild(tr);
     var vh=window.innerHeight;
-    if(y<70)window.scrollBy(0,-14);else if(y>vh-70)window.scrollBy(0,14);
+    var dy=y<70?-14:(y>vh-70?14:0);if(dy){var sc=document.documentElement.classList.contains("standalone")?document.getElementById("scroller"):null;if(sc)sc.scrollTop+=dy;else window.scrollBy(0,dy);}
   });
   function end(ev){
     if(!drag||(ev&&ev.pointerId!==drag.id))return;
