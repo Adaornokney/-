@@ -108,6 +108,7 @@ td.num,th.num{text-align:right}
 .mstrip.grab{cursor:grabbing;scroll-snap-type:none;user-select:none}
 .mcard{flex:0 0 210px;scroll-snap-align:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;text-align:left;font:inherit;color:inherit}
 .mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.seg button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .owecard{border-color:var(--warn);background:var(--warn-soft)}.owecard .big{font-size:28px;font-weight:700;color:var(--warn);line-height:1.2}.owecard .sub{color:var(--muted);font-size:13px;margin-top:2px}.paidtoggle td{padding:6px 0}.paidtoggle button{width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:8px 2px;cursor:pointer}
 .mcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .mcard h3{margin:0 0 8px;font-size:15px}
@@ -272,6 +273,8 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     </details>
     <div class="card"><h2>每月收支</h2><p class="muted" style="margin:0 0 8px">出＝這個月訂單總金額（你先付給店家的）；回＝其中已結清、已經收回來的；點一張卡片可切換下面的月份。左右滑動看其他月份。</p><div id="monthStrip" class="mstrip" tabindex="0" aria-label="每月收支，可左右滑動"></div></div>
     <div class="field"><label for="monthSel">月份</label><select id="monthSel"></select></div>
+    <div class="card" id="methodCard" hidden><h2 style="margin-bottom:4px">收款方式</h2><p class="muted" style="margin:0 0 8px;font-size:13px">之後按「結清」（整人或單筆都一樣）會一併記下這個收款方式；選「不註明」就不記。</p>
+      <div class="seg" id="methodSeg" role="radiogroup" aria-label="收款方式"><button type="button" data-act="paymethod" data-m="">不註明</button><button type="button" data-act="paymethod" data-m="現金">現金</button><button type="button" data-act="paymethod" data-m="Line Pay">Line Pay</button><button type="button" data-act="paymethod" data-m="玉山轉帳">玉山轉帳</button></div></div>
     <div class="card"><h2>每人本月合計</h2><p class="muted" style="margin:0 0 8px">「全部結清」會把這個人所有未結清的訂單一次結清（含其他月份）；只付某一餐的話，請到下面「每日明細」單筆按「已結清」。</p><span id="histMsg" class="msg" role="status"></span><div id="histPeople" class="scroll"></div></div>
     <div class="card"><h2>每日明細</h2><div id="histDays"></div></div>
     <div class="card"><h2>結清紀錄</h2><p class="muted" style="margin:0 0 8px">只有管理員看得到。點一筆可展開明細，完整紀錄也在試算表的「付款紀錄」工作表。</p><div id="payLogBox"></div></div>
@@ -436,8 +439,8 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:""};
-var APP_VERSION="2026.12.06-b";
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:""};
+var APP_VERSION="2026.12.06-c";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -657,6 +660,14 @@ function renderSummary(){
   document.addEventListener("change",function(ev){if(ev.target&&ev.target.id==="mnName"){var n=$("#mnNew");n.hidden=ev.target.value!=="__new__";if(!n.hidden)n.focus();}});
   document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target&&(ev.target.id==="mnAmt"||ev.target.id==="mnItem"||ev.target.id==="mnShop"||ev.target.id==="mnNew"))mnSubmit();});
 })();
+(function(){try{var m=localStorage.getItem("pv_method");if(["現金","Line Pay","玉山轉帳"].indexOf(m)>=0)S.payMethod=m;}catch(e){}})();
+function renderMethod(){
+  var c=$("#methodCard");if(!c)return;
+  if(!S.admin){c.hidden=true;return;}
+  c.hidden=false;
+  document.querySelectorAll("#methodSeg button").forEach(function(b){b.setAttribute("role","radio");b.setAttribute("aria-checked",b.dataset.m===S.payMethod?"true":"false");});
+}
+function methodTxt(m){return m?"・"+m:"";}
 function renderManual(){
   var d=$("#manualCard");if(!d)return;
   if(!S.admin){d.hidden=true;return;}
@@ -736,7 +747,7 @@ function personDetail(pk){
   var rows=S.hist.filter(function(o){return nameKey(o.person)===pk;}).sort(function(a,b){return b.date.localeCompare(a.date)||String(b.time||"").localeCompare(String(a.time||""));});
   var due=0,paid=0;rows.forEach(function(o){if(o.paid)paid+=o.total;else due+=o.total;});
   return '<tr class="pdet"><td colspan="5"><div class="pdbox"><div class="muted" style="font-size:13px;margin-bottom:4px">共 '+rows.length+' 筆・未結清 '+money(due)+'・已結清 '+money(paid)+'</div>'+
-    rows.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span style="flex-shrink:0;text-align:right"><span class="mono">'+money(o.total)+'</span><br><span style="font-size:12px;color:'+(o.paid?'var(--muted)':'var(--warn)')+'">'+(o.paid?"已結清":"未結清")+'</span></span></div>';}).join("")+'</div></td></tr>';
+    rows.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span style="flex-shrink:0;text-align:right"><span class="mono">'+money(o.total)+'</span><br><span style="font-size:12px;color:'+(o.paid?'var(--muted)':'var(--warn)')+'">'+(o.paid?"已結清"+methodTxt(o.method):"未結清")+'</span></span></div>';}).join("")+'</div></td></tr>';
 }
 function renderHistory(){
   var months={};S.hist.forEach(function(o){months[o.date.slice(0,7)]=1;});
@@ -755,14 +766,14 @@ function renderHistory(){
   function rowFn(p){var pk=nameKey(p.n),op=S.openPerson[pk];return '<tr><td><button type="button" class="pnm" data-act="pexp" data-pk="'+esc(pk)+'" aria-expanded="'+(op?"true":"false")+'"><span class="car">'+(op?"▾":"▸")+'</span>'+esc(p.n)+'</button></td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN&&S.admin?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>'+(op?personDetail(pk):"");}
   function rowsHtml(){var due=arr.filter(function(p){return p.owe>0;}),done=arr.filter(function(p){return !(p.owe>0);});var h=due.map(rowFn).join("");if(done.length){h+='<tr class="paidtoggle"><td colspan="5"><button type="button" data-act="paidppl" aria-expanded="'+(S.showPaidPeople?"true":"false")+'">'+(S.showPaidPeople?"▾":"▸")+' 已結清（'+done.length+' 人，應付 NT$0）'+(S.showPaidPeople?"，點一下收合":"，點一下展開")+'</button></td></tr>';if(S.showPaidPeople)h+=done.map(rowFn).join("");}return h;}
   $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+rowsHtml()+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
-  renderOweCard();renderManual();renderMonthStrip(month);
+  renderOweCard();renderMethod();renderManual();renderMonthStrip(month);
   var days={};list.forEach(function(o){var k=o.date+"_"+o.meal+"_"+(o.menuKey||"");(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
   $("#histDays").innerHTML=keys.length?keys.map(function(k){
     var os=days[k],sum=os.reduce(function(a,o){return a+o.total;},0),f=os[0];
     return '<details class="un dy" data-k="'+esc(k)+'"'+(S.openDay[k]?" open":"")+'><summary><span class="nm">'+esc(dayLabel(f.date))+" "+esc(MEAL[f.meal]||"")+(f.shop?" · "+esc(f.shop):"")+'</span><span class="mono" style="font-weight:700">'+money(sum)+'</span></summary><div class="ord" style="margin:0 0 6px">'+
       os.slice().reverse().map(function(o){return '<div class="line" style="align-items:center'+(o.paid?';opacity:.65':'')+'"><span style="min-width:0;overflow-wrap:anywhere">'+esc(o.person)+'：'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span><span style="display:flex;gap:8px;align-items:center;flex-shrink:0"><span class="mono">'+money(o.total)+'</span>'+
-        (!S.admin?(o.paid?'<span class="pill">已結清</span>':'<span class="pill" style="background:transparent;color:var(--warn)">未結清</span>'):o.paid?'<span class="pill">已結清</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div></details>';
+        (!S.admin?(o.paid?'<span class="pill">已結清'+esc(methodTxt(o.method))+'</span>':'<span class="pill" style="background:transparent;color:var(--warn)">未結清</span>'):o.paid?'<span class="pill">已結清'+esc(methodTxt(o.method))+'</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">—</p>';
 }
 
@@ -896,14 +907,15 @@ document.addEventListener("click",function(ev){
     clearTimeout(payTimer);payArm=null;b.disabled=true;
     call("undoPaidAll",S.pin,Number(b.dataset.row)).then(function(r){msg($("#histMsg"),"已把「"+b.dataset.name+"」"+r.count+" 筆、共 "+money(r.total)+" 改回未結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent=b.dataset.t||"還原這次整人結清";msg($("#histMsg"),"還原失敗："+dbError(e),"err");});return;
   }
+  if(act==="paymethod"){S.payMethod=b.dataset.m||"";try{localStorage.setItem("pv_method",S.payMethod);}catch(e){}renderMethod();return;}
   if(act==="payall"){
-    if(payArm!==b){disarmPay();payArm=b;b.dataset.t="全部結清";b.textContent="確定結清 "+money(Number(b.dataset.owe))+"？";payTimer=setTimeout(disarmPay,4000);return;}
+    if(payArm!==b){disarmPay();payArm=b;b.dataset.t="全部結清";b.textContent="確定結清 "+money(Number(b.dataset.owe))+(S.payMethod?"（"+S.payMethod+"）":"")+"？";payTimer=setTimeout(disarmPay,4000);return;}
     var nm=b.dataset.name;clearTimeout(payTimer);payArm=null;b.disabled=true;
-    call("setPaidAll",S.pin,nm).then(function(r){msg($("#histMsg"),"已把「"+nm+"」"+r.count+" 筆、共 "+money(r.total)+" 結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent="全部結清";msg($("#histMsg"),"結清失敗："+dbError(e),"err");});return;
+    call("setPaidAll",S.pin,nm,S.payMethod).then(function(r){msg($("#histMsg"),"已把「"+nm+"」"+r.count+" 筆、共 "+money(r.total)+" 結清"+(S.payMethod?"（"+S.payMethod+"）":"")+"。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent="全部結清";msg($("#histMsg"),"結清失敗："+dbError(e),"err");});return;
   }
   if(act==="paid"){
     b.disabled=true;
-    call("setPaid",S.pin,b.dataset.id,b.dataset.v==="1").then(function(){return loadHist();}).catch(function(e){b.disabled=false;var bn=$("#banner");bn.hidden=false;bn.textContent="更新結清狀態失敗："+dbError(e);});return;
+    call("setPaid",S.pin,b.dataset.id,b.dataset.v==="1",S.payMethod).then(function(){return loadHist();}).catch(function(e){b.disabled=false;var bn=$("#banner");bn.hidden=false;bn.textContent="更新結清狀態失敗："+dbError(e);});return;
   }
   if(act==="delname"){
     b.disabled=true;
@@ -1157,7 +1169,7 @@ function renderPayLog(){
   box.innerHTML=L.length?L.map(function(r){
     var d=new Date(r.ts),t=pad2(d.getMonth()+1)+"/"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());
     var undo=r.action==="還原未結清"||r.action==="還原整人結清";
-    return '<details class="un"><summary><span style="min-width:0;overflow-wrap:anywhere"><span class="mono muted">'+t+'</span>　<b>'+esc(r.person)+'</b>　'+esc(r.action)+(r.count>1?'（'+r.count+'筆）':'')+(r.undone?' <span class="pill">已還原</span>':'')+'</span><span class="mono" style="'+(undo?'color:var(--warn)':'')+'">'+(undo?'−':'')+money(r.amount)+'</span></summary><div style="padding:4px 0 8px">'+
+    return '<details class="un"><summary><span style="min-width:0;overflow-wrap:anywhere"><span class="mono muted">'+t+'</span>　<b>'+esc(r.person)+'</b>　'+esc(r.action)+(r.method?'（'+esc(r.method)+'）':'')+(r.count>1?'（'+r.count+'筆）':'')+(r.undone?' <span class="pill">已還原</span>':'')+'</span><span class="mono" style="'+(undo?'color:var(--warn)':'')+'">'+(undo?'−':'')+money(r.amount)+'</span></summary><div style="padding:4px 0 8px">'+
       String(r.detail||"").split("；").map(function(x){return '<div class="muted" style="font-size:13px;overflow-wrap:anywhere">'+esc(x)+'</div>';}).join("")+(r.canUndo&&!r.undone&&S.admin?'<div style="margin-top:6px"><button class="ghost danger" style="padding:4px 12px" data-act="undoall" data-row="'+r.row+'" data-name="'+esc(r.person)+'" data-amt="'+r.amount+'">還原這次整人結清</button></div>':"")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">還沒有結清紀錄。</p>';
 }
