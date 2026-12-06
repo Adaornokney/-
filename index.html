@@ -440,7 +440,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:""};
-var APP_VERSION="2026.12.06-c";
+var APP_VERSION="2026.12.06-d";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -563,7 +563,7 @@ function renderRosterAdmin(){
   var box=$("#rosterBox");if(!box)return;
   box.innerHTML=S.roster.length?S.roster.map(function(n){return '<div class="line" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">'+esc(n)+'</span><button class="ghost danger" style="padding:3px 10px;flex-shrink:0" data-act="delname" data-name="'+esc(n)+'">移除</button></div>';}).join(""):'<p class="muted" style="margin:0">還沒有人。同事點餐後會自動加入。</p>';
 }
-async function loadRoster(){try{S.roster=await call("getRoster");S.rosterLoaded=true;}catch(e){}renderNames();renderRosterAdmin();}
+async function loadRoster(){try{S.roster=await call("getRoster");S.rosterLoaded=true;cacheWrite({roster:S.roster});}catch(e){}renderNames();renderRosterAdmin();}
 function itemsText(items){return items.map(function(i){return i.n+" ×"+i.q;}).join("、");}
 function ordLine(o){return itemsText(o.items)+(o.opt?"｜"+o.opt:"");}
 function menuClosed(key){var m=S.menus.filter(function(x){return x.key===key;})[0];return !!(m&&m.closed);}
@@ -1154,9 +1154,18 @@ $("#shopPlatOk").addEventListener("click",function(){
   if(!v){$("#shopPlatNew").focus();return;}
   if(extraPlats.indexOf(v)<0)extraPlats.push(v);savePlat(name,v);
 });
+/* 第一次載入加速：把「一般同事看到的資料」存在這台裝置上，下次打開先用它立刻畫出來，背景再更新。管理者的資料不存。 */
+var CACHE_KEY="pv_cache",CACHE_MAX_AGE=24*3600*1000;
+function cacheRead(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");return c&&c.t&&Date.now()-c.t<CACHE_MAX_AGE?c:null;}catch(e){return null;}}
+function cacheWrite(patch){if(S.admin||S.viewer)return;try{var c=cacheRead()||{};for(var k in patch)c[k]=patch[k];c.t=Date.now();localStorage.setItem(CACHE_KEY,JSON.stringify(c));}catch(e){}}
+function applyState(st){S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;}
+function restoreCache(){
+  var c=cacheRead();if(!c||!c.st)return false;
+  try{applyState(c.st);if(c.roster&&c.roster.length){S.roster=c.roster;S.rosterLoaded=true;renderNames();}renderAll();return true;}catch(e){return false;}
+}
 async function refresh(){
   var st=await call("getState",S.admin?S.pin:"");
-  S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;$("#banner").hidden=true;
+  applyState(st);cacheWrite({st:st});$("#banner").hidden=true;
   if((S.admin||S.viewer)&&S.tab==="hist"){try{S.hist=await call("getHistory",S.pin);}catch(e){}}
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
   renderAll();
@@ -1191,9 +1200,13 @@ async function init(){
   $("#setDate").value=todayStr();$("#setMeal").value=defaultMeal();
   try{S.mine=JSON.parse(store("pv_mine")||"{}")||{};}catch(e){S.mine={};}
   renderDraft();renderCart();renderMenu();
-  var saved=store("pv_pin");if(saved)await tryPin(saved,true);
-  try{await refresh();}catch(e){var b=$("#banner");b.hidden=false;b.textContent="讀取資料失敗："+dbError(e);}
-  await loadRoster();applyStoredName();
+  var saved=store("pv_pin");
+  if(saved)await tryPin(saved,true);else if(restoreCache())applyStoredName();
+  await Promise.all([
+    refresh().catch(function(e){var b=$("#banner");b.hidden=false;b.textContent="讀取資料失敗："+dbError(e)+(S.loaded?"（目前顯示的是上次的資料）":"");}),
+    loadRoster()
+  ]);
+  applyStoredName();
   loadUnpaid();
   setInterval(function(){if(!document.hidden)refresh().catch(function(){});},30000);
 }
