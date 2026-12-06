@@ -109,6 +109,8 @@ td.num,th.num{text-align:right}
 .mcard{flex:0 0 210px;scroll-snap-align:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;text-align:left;font:inherit;color:inherit}
 .mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.seg button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.deadline{margin:2px 0 6px;font-size:14px;color:var(--muted)}.deadline b{color:var(--ink)}.deadline.soon b{color:var(--warn)}.deadline.over b{color:var(--bad)}
+.erpanel{background:var(--soft,rgba(127,127,127,.08));border-radius:8px;padding:10px;margin:2px 0 8px}.erpanel .mnform{margin-bottom:8px}
 .owecard{border-color:var(--warn);background:var(--warn-soft)}.owecard .big{font-size:28px;font-weight:700;color:var(--warn);line-height:1.2}.owecard .sub{color:var(--muted);font-size:13px;margin-top:2px}.paidtoggle td{padding:6px 0}.paidtoggle button{width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:8px 2px;cursor:pointer}
 .mcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .mcard h3{margin:0 0 8px;font-size:15px}
@@ -160,6 +162,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   </div>
   <div id="banner" class="banner" hidden></div>
   <div id="menuTitle"></div>
+  <div id="deadlineLine" class="deadline" hidden></div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
   <nav id="tabs" class="tabs" role="tablist">
     <button role="tab" data-tab="order" aria-selected="true">點餐</button>
@@ -292,6 +295,10 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <div class="row" style="margin-top:10px">
         <div class="field"><label for="setDate">日期</label><input id="setDate" type="date"></div>
         <div class="field"><label for="setMeal">餐別</label><select id="setMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option></select></div>
+      </div>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <div class="field"><label for="setDeadline">截止時間（從開單開始算）</label><select id="setDeadline"><option value="10">10 分鐘</option><option value="20">20 分鐘</option><option value="30">30 分鐘</option><option value="custom">自訂分鐘…</option><option value="0">不限時（手動截止）</option></select></div>
+        <div class="field" id="setDeadlineCustomBox" hidden><label for="setDeadlineCustom">自訂幾分鐘</label><input id="setDeadlineCustom" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="例如 45"></div>
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer"><input id="feeChk" type="checkbox" style="width:auto;margin:0"> 加入「斗內Foodpanda平台費QQ」NT$15（菜單最後一項）</label>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
@@ -439,8 +446,8 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:""};
-var APP_VERSION="2026.12.06-d";
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
+var APP_VERSION="2026.12.06-e";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -499,7 +506,20 @@ function renderTop(){
   }
   var m=curMenu(),pill=$("#pill");$("#menuField").hidden=!S.admin;$("#menuTitle").textContent=(!S.admin&&m&&!noOpen())?menuLabel(m):"";
   if(m&&!noOpen()){pill.hidden=false;pill.textContent=m.closed?"已截止":"收單中";pill.className="pill"+(m.closed?" closed":"");}else pill.hidden=true;
+  renderDeadline();
 }
+var HMFMT=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hour12:false});
+function renderDeadline(){
+  var el=$("#deadlineLine"),m=curMenu();
+  if(!m||!m.deadline||(noOpen()&&!S.admin)){el.hidden=true;el.textContent="";return;}
+  var left=m.deadline-nowMs(),t=HMFMT.format(new Date(m.deadline)),txt;
+  el.className="deadline";
+  if(m.closed&&left<=0){txt='截止時間 <b>'+t+'</b>（已截止）';el.className="deadline over";}
+  else if(m.closed){txt='已截止（原訂 <b>'+t+'</b>）';el.className="deadline over";}
+  else{var mins=Math.max(1,Math.ceil(left/60000));txt='截止時間 <b>'+t+'</b>（還剩 '+(mins>=60?Math.floor(mins/60)+" 小時 "+(mins%60?mins%60+" 分鐘":""):mins+" 分鐘")+'）';if(left<=5*60000)el.className="deadline soon";}
+  el.innerHTML=txt;el.hidden=false;
+}
+setInterval(function(){if(!S.menus)return;var before=S.menus.map(function(m){return m.closed;}).join();effClosed();if(S.menus.map(function(m){return m.closed;}).join()!==before)renderAll();else renderDeadline();},15000);
 
 function renderMenu(){
   var m=curMenu(),ul=$("#menuList");
@@ -749,6 +769,23 @@ function personDetail(pk){
   return '<tr class="pdet"><td colspan="5"><div class="pdbox"><div class="muted" style="font-size:13px;margin-bottom:4px">共 '+rows.length+' 筆・未結清 '+money(due)+'・已結清 '+money(paid)+'</div>'+
     rows.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span style="flex-shrink:0;text-align:right"><span class="mono">'+money(o.total)+'</span><br><span style="font-size:12px;color:'+(o.paid?'var(--muted)':'var(--warn)')+'">'+(o.paid?"已結清"+methodTxt(o.method):"未結清")+'</span></span></div>';}).join("")+'</div></td></tr>';
 }
+function isManualKey(k){return /^(manual|legacy)-/.test(String(k||""));}
+function namesList(){var seen={},out=[];(S.roster||[]).concat((S.hist||[]).map(function(o){return o.person;})).forEach(function(n){var k=nameKey(n);if(n&&!seen[k]){seen[k]=1;out.push(n);}});return out.sort(function(a,b){return a.localeCompare(b,"zh-Hant");});}
+function editPanel(o){
+  var man=isManualKey(o.menuKey),h='<div class="erpanel" data-er="'+esc(o.id)+'">';
+  if(man){
+    var ns=namesList();if(ns.indexOf(o.person)<0)ns.push(o.person);
+    h+='<div class="mnform"><div class="field"><label>人名</label><select id="erPerson">'+ns.map(function(n){return '<option value="'+esc(n)+'"'+(nameKey(n)===nameKey(o.person)?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label>日期</label><input id="erDate" type="date" value="'+esc(o.date)+'"></div>'+
+      '<div class="field"><label>餐別</label><select id="erMeal">'+[["lunch","午餐"],["dinner","晚餐"],["drink","飲料"]].map(function(x){return '<option value="'+x[0]+'"'+(o.meal===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label>餐廳名稱</label><input id="erShop" type="text" maxlength="60" value="'+esc(o.shop)+'"></div>'+
+      '<div class="field"><label>品項</label><input id="erItem" type="text" maxlength="80" value="'+esc(o.items&&o.items[0]?o.items[0].n:"")+'"></div>'+
+      '<div class="field"><label>金額（NT$）</label><input id="erAmt" type="number" inputmode="numeric" min="1" step="1" value="'+o.total+'"></div></div>';
+  }
+  if(o.paid)h+='<div class="field" style="max-width:220px;margin-bottom:8px"><label>收款方式</label><select id="erMethod">'+[["","不註明"],["現金","現金"],["Line Pay","Line Pay"],["玉山轉帳","玉山轉帳"]].map(function(x){return '<option value="'+esc(x[0])+'"'+((o.method||"")===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("")+'</select></div>';
+  h+='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="primary" style="padding:5px 14px" data-act="saverec" data-id="'+esc(o.id)+'" data-man="'+(man?1:0)+'" data-paid="'+(o.paid?1:0)+'">儲存修改</button><button class="ghost" style="padding:5px 14px" data-act="cancelrec">取消</button><span id="erMsg" class="msg" role="status"></span></div></div>';
+  return h;
+}
 function renderHistory(){
   var months={};S.hist.forEach(function(o){months[o.date.slice(0,7)]=1;});
   var cur=todayStr().slice(0,7);months[cur]=1;
@@ -769,11 +806,12 @@ function renderHistory(){
   renderOweCard();renderMethod();renderManual();renderMonthStrip(month);
   var days={};list.forEach(function(o){var k=o.date+"_"+o.meal+"_"+(o.menuKey||"");(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
+  if(S.editRec&&$("#histDays").contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName))return;
   $("#histDays").innerHTML=keys.length?keys.map(function(k){
     var os=days[k],sum=os.reduce(function(a,o){return a+o.total;},0),f=os[0];
     return '<details class="un dy" data-k="'+esc(k)+'"'+(S.openDay[k]?" open":"")+'><summary><span class="nm">'+esc(dayLabel(f.date))+" "+esc(MEAL[f.meal]||"")+(f.shop?" · "+esc(f.shop):"")+'</span><span class="mono" style="font-weight:700">'+money(sum)+'</span></summary><div class="ord" style="margin:0 0 6px">'+
-      os.slice().reverse().map(function(o){return '<div class="line" style="align-items:center'+(o.paid?';opacity:.65':'')+'"><span style="min-width:0;overflow-wrap:anywhere">'+esc(o.person)+'：'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span><span style="display:flex;gap:8px;align-items:center;flex-shrink:0"><span class="mono">'+money(o.total)+'</span>'+
-        (!S.admin?(o.paid?'<span class="pill">已結清'+esc(methodTxt(o.method))+'</span>':'<span class="pill" style="background:transparent;color:var(--warn)">未結清</span>'):o.paid?'<span class="pill">已結清'+esc(methodTxt(o.method))+'</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+'</span></div>';}).join("")+'</div></details>';
+      os.slice().reverse().map(function(o){return '<div class="line" style="align-items:center'+(o.paid?';opacity:.65':'')+'"><span style="min-width:0;overflow-wrap:anywhere">'+esc(o.person)+'：'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span><span style="display:flex;gap:8px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end"><span class="mono">'+money(o.total)+'</span>'+
+        (!S.admin?(o.paid?'<span class="pill">已結清'+esc(methodTxt(o.method))+'</span>':'<span class="pill" style="background:transparent;color:var(--warn)">未結清</span>'):o.paid?'<span class="pill">已結清'+esc(methodTxt(o.method))+'</span><button class="ghost" style="padding:3px 10px" data-act="paid" data-v="0" data-id="'+esc(o.id)+'">還原</button>':'<button class="primary" style="padding:3px 10px" data-act="paid" data-v="1" data-id="'+esc(o.id)+'">已結清</button>')+(S.admin&&(o.paid||isManualKey(o.menuKey))?'<button class="ghost" style="padding:3px 10px" data-act="editrec" data-id="'+esc(o.id)+'">'+(S.editRec===o.id?"收起":"修改")+'</button>':"")+'</span></div>'+(S.admin&&S.editRec===o.id?editPanel(o):"");}).join("")+'</div></details>';
   }).join(""):'<p class="muted" style="margin:0">—</p>';
 }
 
@@ -906,6 +944,23 @@ document.addEventListener("click",function(ev){
     if(payArm!==b){disarmPay();payArm=b;b.dataset.t=b.textContent;b.textContent="確定還原 "+money(Number(b.dataset.amt))+"？";payTimer=setTimeout(disarmPay,4000);return;}
     clearTimeout(payTimer);payArm=null;b.disabled=true;
     call("undoPaidAll",S.pin,Number(b.dataset.row)).then(function(r){msg($("#histMsg"),"已把「"+b.dataset.name+"」"+r.count+" 筆、共 "+money(r.total)+" 改回未結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent=b.dataset.t||"還原這次整人結清";msg($("#histMsg"),"還原失敗："+dbError(e),"err");});return;
+  }
+  if(act==="editrec"){S.editRec=S.editRec===b.dataset.id?"":b.dataset.id;renderHistory();return;}
+  if(act==="cancelrec"){S.editRec="";renderHistory();return;}
+  if(act==="saverec"){
+    var id=b.dataset.id,man=b.dataset.man==="1",paid=b.dataset.paid==="1",em=$("#erMsg");
+    var method=paid?$("#erMethod").value:undefined,p;
+    if(man){
+      var amt=Number($("#erAmt").value),o2={person:$("#erPerson").value,date:$("#erDate").value,meal:$("#erMeal").value,shop:$("#erShop").value.trim(),item:$("#erItem").value.trim(),amount:amt,method:method};
+      if(!o2.date){msg(em,"請選日期","err");return;}
+      if(!o2.shop){msg(em,"請填餐廳名稱","err");return;}
+      if(!o2.item){msg(em,"請填品項","err");return;}
+      if(!(amt>0)||Math.round(amt)!==amt){msg(em,"金額請填大於 0 的整數","err");return;}
+      p=call("updateManualOrder",S.pin,id,o2);
+    }else p=call("setPayMethod",S.pin,id,method);
+    b.disabled=true;msg(em,"儲存中…");
+    p.then(function(){S.editRec="";return loadHist();}).catch(function(e){b.disabled=false;msg(em,dbError(e),"err");});
+    return;
   }
   if(act==="paymethod"){S.payMethod=b.dataset.m||"";try{localStorage.setItem("pv_method",S.payMethod);}catch(e){}renderMethod();return;}
   if(act==="payall"){
@@ -1063,13 +1118,23 @@ $("#editShopBtn").addEventListener("click",function(){
   msg($("#openMsg"),"");
   $("#draftBox").scrollIntoView({behavior:"smooth",block:"center"});
 });
+(function(){
+  var sel=$("#setDeadline"),box=$("#setDeadlineCustomBox"),inp=$("#setDeadlineCustom");
+  try{var v=localStorage.getItem("pv_deadline")||"20";if(v.indexOf("custom:")===0){sel.value="custom";inp.value=v.slice(7);}else if(["10","20","30","0"].indexOf(v)>=0)sel.value=v;else sel.value="20";}catch(e){sel.value="20";}
+  if(!sel.value)sel.value="20";
+  function sync(){box.hidden=sel.value!=="custom";}
+  sel.addEventListener("change",function(){sync();if(sel.value==="custom")inp.focus();});sync();
+})();
 $("#openMenuBtn").addEventListener("click",async function(){
   var el=$("#openMsg"),shop=$("#shopSel").value,date=$("#setDate").value,meal=$("#setMeal").value;
   if(!shop){msg(el,"請先選一家店。","err");return;}
   if(!date){msg(el,"請選日期。","err");return;}
   var btn=$("#openMenuBtn");btn.disabled=true;msg(el,"開單中…");
   try{
-    var key=await call("openMenu",S.pin,{date:date,meal:meal,shop:shop,fee:$("#feeChk").checked});
+    var dsel=$("#setDeadline").value,mins=dsel==="custom"?Number($("#setDeadlineCustom").value):Number(dsel);
+    if(dsel==="custom"&&!(mins>=1&&mins<=1440&&Math.round(mins)===mins)){msg(el,"自訂分鐘請填 1 到 1440 的整數。","err");btn.disabled=false;return;}
+    try{localStorage.setItem("pv_deadline",dsel==="custom"?"custom:"+mins:dsel);}catch(e){}
+    var key=await call("openMenu",S.pin,{date:date,meal:meal,shop:shop,fee:$("#feeChk").checked,minutes:mins});
     S.sel=key;S.picked=false;S.cart={};resetEdit();await refresh();showTab("order");msg(el,"");
   }catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;
@@ -1158,10 +1223,12 @@ $("#shopPlatOk").addEventListener("click",function(){
 var CACHE_KEY="pv_cache",CACHE_MAX_AGE=24*3600*1000;
 function cacheRead(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null");return c&&c.t&&Date.now()-c.t<CACHE_MAX_AGE?c:null;}catch(e){return null;}}
 function cacheWrite(patch){if(S.admin||S.viewer)return;try{var c=cacheRead()||{};for(var k in patch)c[k]=patch[k];c.t=Date.now();localStorage.setItem(CACHE_KEY,JSON.stringify(c));}catch(e){}}
-function applyState(st){S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;}
+function nowMs(){return Date.now()+(S.skew||0);}
+function effClosed(){S.menus.forEach(function(m){if(m.deadline&&!m.closed&&nowMs()>=m.deadline)m.closed=true;});}
+function applyState(st,fromCache){if(!fromCache&&typeof st.now==="number")S.skew=st.now-Date.now();S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;effClosed();}
 function restoreCache(){
   var c=cacheRead();if(!c||!c.st)return false;
-  try{applyState(c.st);if(c.roster&&c.roster.length){S.roster=c.roster;S.rosterLoaded=true;renderNames();}renderAll();return true;}catch(e){return false;}
+  try{applyState(c.st,true);if(c.roster&&c.roster.length){S.roster=c.roster;S.rosterLoaded=true;renderNames();}renderAll();return true;}catch(e){return false;}
 }
 async function refresh(){
   var st=await call("getState",S.admin?S.pin:"");
