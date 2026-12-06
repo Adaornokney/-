@@ -107,6 +107,7 @@ td.num,th.num{text-align:right}
 .mstrip{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:2px 2px 8px;cursor:grab;overscroll-behavior-x:contain}
 .mstrip.grab{cursor:grabbing;scroll-snap-type:none;user-select:none}
 .mcard{flex:0 0 210px;scroll-snap-align:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;text-align:left;font:inherit;color:inherit}
+.mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
 .owecard{border-color:var(--warn);background:var(--warn-soft)}.owecard .big{font-size:28px;font-weight:700;color:var(--warn);line-height:1.2}.owecard .sub{color:var(--muted);font-size:13px;margin-top:2px}.paidtoggle td{padding:6px 0}.paidtoggle button{width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:8px 2px;cursor:pointer}
 .mcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .mcard h3{margin:0 0 8px;font-size:15px}
@@ -254,6 +255,21 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 
   <section id="tab-hist" class="wrap" style="gap:14px" hidden>
     <div class="card owecard" id="oweCard" hidden></div>
+    <details class="card" id="manualCard" hidden>
+      <summary style="cursor:pointer;font-weight:700;font-size:17px">補單記帳<span class="muted" style="font-weight:400;font-size:13px">　不用開菜單，直接記一筆</span></summary>
+      <p class="muted" style="margin:8px 0">在別的地方點的餐，或同事沒先在系統點的，在這裡補記。記下去會算進未結清和每月收支。</p>
+      <div class="mnform">
+        <div class="field"><label for="mnName">人名</label><select id="mnName"></select><input id="mnNew" type="text" maxlength="40" placeholder="輸入新人名" hidden></div>
+        <div class="field"><label for="mnDate">日期</label><input id="mnDate" type="date"></div>
+        <div class="field"><label for="mnMeal">餐別</label><select id="mnMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option></select></div>
+        <div class="field"><label for="mnShop">餐廳名稱</label><input id="mnShop" type="text" list="mnShops" maxlength="60" autocomplete="off"><datalist id="mnShops"></datalist></div>
+        <div class="field"><label for="mnItem">品項</label><input id="mnItem" type="text" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label for="mnAmt">金額（NT$）</label><input id="mnAmt" type="number" inputmode="numeric" min="1" step="1"></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input id="mnPaid" type="checkbox" style="width:auto"> 這筆已經收款（記成已結清）</label>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="mnGo" class="primary" type="button">記一筆</button><span id="mnMsg" class="msg" role="status"></span></div>
+      <div id="mnList" style="margin-top:12px"></div>
+    </details>
     <div class="card"><h2>每月收支</h2><p class="muted" style="margin:0 0 8px">出＝這個月訂單總金額（你先付給店家的）；回＝其中已結清、已經收回來的；點一張卡片可切換下面的月份。左右滑動看其他月份。</p><div id="monthStrip" class="mstrip" tabindex="0" aria-label="每月收支，可左右滑動"></div></div>
     <div class="field"><label for="monthSel">月份</label><select id="monthSel"></select></div>
     <div class="card"><h2>每人本月合計</h2><p class="muted" style="margin:0 0 8px">「全部結清」會把這個人所有未結清的訂單一次結清（含其他月份）；只付某一餐的話，請到下面「每日明細」單筆按「已結清」。</p><span id="histMsg" class="msg" role="status"></span><div id="histPeople" class="scroll"></div></div>
@@ -420,8 +436,8 @@ function defaultMeal(){var h=parseInt(new Intl.DateTimeFormat("en-GB",{timeZone:
 function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六"[new Date(Date.UTC(a[0],a[1]-1,a[2])).getUTCDay()];return a[1]+"/"+a[2]+" 週"+w;}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
-var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false};
-var APP_VERSION="2026.12.06-a";
+var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:""};
+var APP_VERSION="2026.12.06-b";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -636,6 +652,45 @@ function renderSummary(){
   $("#sumText").value=t;
 }
 
+(function(){
+  document.addEventListener("click",function(ev){if(ev.target&&ev.target.id==="mnGo")mnSubmit();});
+  document.addEventListener("change",function(ev){if(ev.target&&ev.target.id==="mnName"){var n=$("#mnNew");n.hidden=ev.target.value!=="__new__";if(!n.hidden)n.focus();}});
+  document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target&&(ev.target.id==="mnAmt"||ev.target.id==="mnItem"||ev.target.id==="mnShop"||ev.target.id==="mnNew"))mnSubmit();});
+})();
+function renderManual(){
+  var d=$("#manualCard");if(!d)return;
+  if(!S.admin){d.hidden=true;return;}
+  d.hidden=false;
+  var sel=$("#mnName"),keep=sel.value,seen={},names=[];
+  (S.roster||[]).concat((S.hist||[]).map(function(o){return o.person;})).forEach(function(n){var k=nameKey(n);if(n&&!seen[k]){seen[k]=1;names.push(n);}});
+  names.sort(function(a,b){return a.localeCompare(b,"zh-Hant");});
+  sel.innerHTML='<option value="">請選人名</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join("")+'<option value="__new__">＋新增人名…</option>';
+  if(keep&&(keep==="__new__"||names.indexOf(keep)>=0))sel.value=keep;
+  $("#mnNew").hidden=sel.value!=="__new__";
+  if(!$("#mnDate").value)$("#mnDate").value=todayStr();
+  var shops={};(S.hist||[]).forEach(function(o){if(o.shop)shops[o.shop]=1;});
+  $("#mnShops").innerHTML=Object.keys(shops).sort().map(function(x){return '<option value="'+esc(x)+'">';}).join("");
+  $("#mnList").innerHTML=S.manual.length?'<div class="muted" style="font-size:13px;margin-bottom:4px">這次剛記的（可刪除）</div>'+S.manual.map(function(r){
+    var armed=S.mnConfirm===r.id;
+    return '<div class="line" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">'+esc(r.person)+'　'+esc(r.date)+'　'+esc(r.shop)+'・'+esc(r.item)+(r.paid?'（已結清）':'')+'</span><span style="flex-shrink:0;display:flex;gap:8px;align-items:center"><span class="mono">'+money(r.amount)+'</span><button class="ghost'+(armed?' danger':'')+'" style="padding:3px 10px" data-act="mndel" data-id="'+esc(r.id)+'">'+(armed?"確定刪除？":"刪除")+'</button></span></div>';}).join(""):"";
+}
+function mnSubmit(){
+  var btn=$("#mnGo"),sel=$("#mnName"),person=sel.value==="__new__"?$("#mnNew").value.trim():sel.value;
+  var shop=$("#mnShop").value.trim(),item=$("#mnItem").value.trim(),amt=Number($("#mnAmt").value),date=$("#mnDate").value;
+  var m=$("#mnMsg");
+  if(!person){msg(m,"請選人名","err");return;}
+  if(!date){msg(m,"請選日期","err");return;}
+  if(!shop){msg(m,"請填餐廳名稱","err");return;}
+  if(!item){msg(m,"請填品項","err");return;}
+  if(!(amt>0)||Math.round(amt)!==amt){msg(m,"金額請填大於 0 的整數","err");return;}
+  btn.disabled=true;msg(m,"記帳中…");
+  call("addManualOrder",S.pin,{person:person,date:date,meal:$("#mnMeal").value,shop:shop,item:item,amount:amt,paid:$("#mnPaid").checked}).then(function(r){
+    btn.disabled=false;S.manual.unshift(r);
+    msg(m,"已記：「"+r.person+"」"+r.shop+"・"+r.item+" "+money(r.amount),"ok");
+    $("#mnItem").value="";$("#mnAmt").value="";$("#mnNew").value="";if(sel.value==="__new__"){S.rosterLoaded=false;S.roster=(S.roster||[]).concat([r.person]);sel.value=r.person;}
+    return loadHist();
+  }).catch(function(e){btn.disabled=false;msg(m,dbError(e),"err");});
+}
 function renderOweCard(){
   var c=$("#oweCard");if(!c)return;
   if(!S.admin){c.hidden=true;c.innerHTML="";return;}
@@ -700,7 +755,7 @@ function renderHistory(){
   function rowFn(p){var pk=nameKey(p.n),op=S.openPerson[pk];return '<tr><td><button type="button" class="pnm" data-act="pexp" data-pk="'+esc(pk)+'" aria-expanded="'+(op?"true":"false")+'"><span class="car">'+(op?"▾":"▸")+'</span>'+esc(p.n)+'</button></td><td class="num mono">'+p.meals+'</td><td class="num mono">'+money(p.sum)+'</td><td class="num mono" style="'+(p.owe?'font-weight:700;color:var(--warn)':'color:var(--muted)')+'">'+money(p.owe)+(p.oweN?' <span class="muted" style="font-weight:400">('+p.oweN+'筆)</span>':'')+'</td><td class="num">'+(p.oweN&&S.admin?'<button class="primary" style="padding:3px 10px;white-space:nowrap" data-act="payall" data-name="'+esc(p.n)+'" data-owe="'+p.owe+'">全部結清</button>':'')+'</td></tr>'+(op?personDetail(pk):"");}
   function rowsHtml(){var due=arr.filter(function(p){return p.owe>0;}),done=arr.filter(function(p){return !(p.owe>0);});var h=due.map(rowFn).join("");if(done.length){h+='<tr class="paidtoggle"><td colspan="5"><button type="button" data-act="paidppl" aria-expanded="'+(S.showPaidPeople?"true":"false")+'">'+(S.showPaidPeople?"▾":"▸")+' 已結清（'+done.length+' 人，應付 NT$0）'+(S.showPaidPeople?"，點一下收合":"，點一下展開")+'</button></td></tr>';if(S.showPaidPeople)h+=done.map(rowFn).join("");}return h;}
   $("#histPeople").innerHTML=arr.length?'<table><thead><tr><th>姓名</th><th class="num">本月餐數</th><th class="num">本月金額</th><th class="num">應付（累計未結清）</th><th></th></tr></thead><tbody>'+rowsHtml()+'<tr><td><b>全部</b></td><td></td><td class="num mono"><b>'+money(all)+'</b></td><td class="num mono"><b>'+money(allOwe)+'</b></td><td></td></tr></tbody></table>':'<p class="muted" style="margin:0">這個月沒有紀錄。</p>';
-  renderOweCard();renderMonthStrip(month);
+  renderOweCard();renderManual();renderMonthStrip(month);
   var days={};list.forEach(function(o){var k=o.date+"_"+o.meal+"_"+(o.menuKey||"");(days[k]||(days[k]=[])).push(o);});
   var keys=Object.keys(days).sort().reverse();
   $("#histDays").innerHTML=keys.length?keys.map(function(k){
@@ -857,6 +912,12 @@ document.addEventListener("click",function(ev){
   if(act==="delord"){
     b.disabled=true;
     call("deleteOrder",b.dataset.id,S.admin?S.pin:"",S.mine[b.dataset.id]||"").then(function(){return refresh();}).catch(function(e){b.disabled=false;msg($("#submitMsg"),dbError(e),"err");});return;
+  }
+  if(act==="mndel"){
+    var id=b.dataset.id;
+    if(S.mnConfirm!==id){S.mnConfirm=id;renderManual();return;}
+    S.mnConfirm="";b.disabled=true;
+    call("deleteOrder",id,S.pin,"").then(function(){S.manual=S.manual.filter(function(x){return x.id!==id;});msg($("#mnMsg"),"已刪除","ok");return loadHist();}).catch(function(e){b.disabled=false;msg($("#mnMsg"),dbError(e),"err");});return;
   }
   if(act==="paidppl"){S.showPaidPeople=!S.showPaidPeople;renderHistory();return;}
   if(act==="pexp"){var k=b.dataset.pk;if(S.openPerson[k])delete S.openPerson[k];else S.openPerson[k]=1;renderHistory();return;}
