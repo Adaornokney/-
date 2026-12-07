@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=4">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F3F6FA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1620" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F6FA">
+<meta name="color-scheme" content="light">
 <title>我訂</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap">
 <style>
@@ -26,15 +26,8 @@
   --warn:#A8500B; --warn-soft:#FBEBDC; --bad:#B3261E;
   --font:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
   --mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0F1620; --card:#172130; --ink:#E6EDF5; --muted:#8FA0B3; --line:#263446;
-  --accent:#6AA8FF; --accent-ink:#06101E; --accent-soft:#1A2B44;
-  --warn:#F0A262; --warn-soft:#33241A; --bad:#FF8A80; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0F1620; --card:#172130; --ink:#E6EDF5; --muted:#8FA0B3; --line:#263446;
-  --accent:#6AA8FF; --accent-ink:#06101E; --accent-soft:#1A2B44;
-  --warn:#F0A262; --warn-soft:#33241A; --bad:#FF8A80; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
@@ -450,7 +443,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.07-c";
+var APP_VERSION="2026.12.07-d";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
