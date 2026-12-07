@@ -109,6 +109,7 @@ td.num,th.num{text-align:right}
 .mcard{flex:0 0 210px;scroll-snap-align:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;text-align:left;font:inherit;color:inherit}
 .mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.seg button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.sharerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.btnlink{display:inline-block;padding:6px 14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 .deadline{margin:2px 0 6px;font-size:14px;color:var(--muted)}.deadline b{color:var(--ink)}.deadline.soon b{color:var(--warn)}.deadline.over b{color:var(--bad)}
 .erpanel{background:var(--soft,rgba(127,127,127,.08));border-radius:8px;padding:10px;margin:2px 0 8px}.erpanel .mnform{margin-bottom:8px}
 .owecard{border-color:var(--warn);background:var(--warn-soft)}.owecard .big{font-size:28px;font-weight:700;color:var(--warn);line-height:1.2}.owecard .sub{color:var(--muted);font-size:13px;margin-top:2px}.paidtoggle td{padding:6px 0}.paidtoggle button{width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:8px 2px;cursor:pointer}
@@ -163,6 +164,8 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <div id="banner" class="banner" hidden></div>
   <div id="menuTitle"></div>
   <div id="deadlineLine" class="deadline" hidden></div>
+  <div id="extendRow" class="sharerow" hidden><span class="muted" style="font-size:14px">延長截止：</span><button type="button" class="ghost" data-act="extend" data-m="3">+3 分</button><button type="button" class="ghost" data-act="extend" data-m="5">+5 分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10 分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘" style="width:78px"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button><span id="extMsg" class="msg" role="status"></span></div>
+  <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><span id="shareMsg" class="msg" role="status"></span></div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
   <nav id="tabs" class="tabs" role="tablist">
     <button role="tab" data-tab="order" aria-selected="true">點餐</button>
@@ -447,7 +450,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.06-e";
+var APP_VERSION="2026.12.07-b";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -506,9 +509,21 @@ function renderTop(){
   }
   var m=curMenu(),pill=$("#pill");$("#menuField").hidden=!S.admin;$("#menuTitle").textContent=(!S.admin&&m&&!noOpen())?menuLabel(m):"";
   if(m&&!noOpen()){pill.hidden=false;pill.textContent=m.closed?"已截止":"收單中";pill.className="pill"+(m.closed?" closed":"");}else pill.hidden=true;
-  renderDeadline();
+  renderDeadline();renderShare();
 }
 var HMFMT=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hour12:false});
+function shareText(m){
+  var url=location.href.split(/[?#]/)[0],ic={lunch:"🍱",dinner:"🍽️",drink:"🧋"}[m.meal]||"🍴";
+  var t=ic+" 開團囉！"+(MEAL[m.meal]||"")+"・"+(m.shop||"")+"（"+dayLabel(m.date)+"）\n";
+  if(m.deadline)t+="⏰ 截止時間 "+HMFMT.format(new Date(m.deadline))+"\n";
+  return t+"👉 點餐連結："+url;
+}
+function renderShare(){
+  var m=curMenu(),row=$("#shareRow");$("#extendRow").hidden=!(S.admin&&m);
+  if(!S.admin||!m||m.closed){row.hidden=true;return;}
+  $("#shareLine").href="https://line.me/R/share?text="+encodeURIComponent(shareText(m));
+  row.hidden=false;
+}
 function renderDeadline(){
   var el=$("#deadlineLine"),m=curMenu();
   if(!m||!m.deadline||(noOpen()&&!S.admin)){el.hidden=true;el.textContent="";return;}
@@ -944,6 +959,21 @@ document.addEventListener("click",function(ev){
     if(payArm!==b){disarmPay();payArm=b;b.dataset.t=b.textContent;b.textContent="確定還原 "+money(Number(b.dataset.amt))+"？";payTimer=setTimeout(disarmPay,4000);return;}
     clearTimeout(payTimer);payArm=null;b.disabled=true;
     call("undoPaidAll",S.pin,Number(b.dataset.row)).then(function(r){msg($("#histMsg"),"已把「"+b.dataset.name+"」"+r.count+" 筆、共 "+money(r.total)+" 改回未結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent=b.dataset.t||"還原這次整人結清";msg($("#histMsg"),"還原失敗："+dbError(e),"err");});return;
+  }
+  if(act==="extend"){
+    var m1=curMenu(),xm=$("#extMsg");if(!m1)return;
+    var mins=b.dataset.m==="custom"?Number($("#extCustom").value):Number(b.dataset.m);
+    if(!(mins>=1&&mins<=1440&&Math.round(mins)===mins)){msg(xm,"自訂分鐘請填 1 到 1440 的整數","err");return;}
+    var was=m1.closed;b.disabled=true;msg(xm,"延長中…");
+    call("extendDeadline",S.pin,m1.key,mins).then(function(){$("#extCustom").value="";return refresh();}).then(function(){msg(xm,"已延長 "+mins+" 分鐘"+(was?"，並重新開放":""),"ok");}).catch(function(e){msg(xm,dbError(e),"err");}).then(function(){b.disabled=false;});
+    return;
+  }
+  if(act==="copyshare"){
+    var m0=curMenu();if(!m0)return;var tx=shareText(m0),sm=$("#shareMsg");
+    var done=function(){msg(sm,"已複製，貼到 LINE 群組就好","ok");};
+    var fb=function(){var ta=document.createElement("textarea");ta.value=tx;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){msg(sm,"複製失敗，請改按「分享到 LINE」","err");}ta.remove();};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(done,fb);else fb();
+    return;
   }
   if(act==="editrec"){S.editRec=S.editRec===b.dataset.id?"":b.dataset.id;renderHistory();return;}
   if(act==="cancelrec"){S.editRec="";renderHistory();return;}
