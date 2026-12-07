@@ -443,7 +443,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.07-d";
+var APP_VERSION="2026.12.07-e";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1003,6 +1003,10 @@ document.addEventListener("click",function(ev){
     call("setPaidAll",S.pin,nm,S.payMethod).then(function(r){msg($("#histMsg"),"已把「"+nm+"」"+r.count+" 筆、共 "+money(r.total)+" 結清"+(S.payMethod?"（"+S.payMethod+"）":"")+"。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent="全部結清";msg($("#histMsg"),"結清失敗："+dbError(e),"err");});return;
   }
   if(act==="paid"){
+    if(b.dataset.v==="1"){
+      if(payArm!==b){disarmPay();payArm=b;b.dataset.t="已結清";b.textContent="確定結清"+(S.payMethod?"（"+S.payMethod+"）":"")+"？";payTimer=setTimeout(disarmPay,4000);return;}
+      clearTimeout(payTimer);payArm=null;
+    }
     b.disabled=true;
     call("setPaid",S.pin,b.dataset.id,b.dataset.v==="1",S.payMethod).then(function(){return loadHist();}).catch(function(e){b.disabled=false;var bn=$("#banner");bn.hidden=false;bn.textContent="更新結清狀態失敗："+dbError(e);});return;
   }
