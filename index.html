@@ -247,7 +247,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 
   <section id="tab-sum" class="wrap" style="gap:14px" hidden>
     <div class="card">
-      <div class="top"><h2 style="margin:0">這一餐總表，可照著填進訂餐平台</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button id="openBtn"></button><button id="closeBtn"></button></span></div>
+      <div class="top"><h2 style="margin:0">這一餐總表，可照著填進訂餐平台</h2><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label for="sumSort" class="muted" style="font-size:14px">排序</label><select id="sumSort" style="width:auto"><option value="name">品名（注音）</option><option value="zh">品名（筆畫）</option><option value="qty">數量多到少</option><option value="order">點餐順序</option></select><button id="openBtn"></button><button id="closeBtn"></button></span></div>
       <div id="sumTable" class="scroll" style="margin-top:8px"></div>
     </div>
     <div class="card">
@@ -450,7 +450,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.07-b";
+var APP_VERSION="2026.12.07-c";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -651,6 +651,15 @@ function renderToday(){
   }).join("");
 }
 
+var SORT_ZY=null,SORT_BH=null;
+try{SORT_ZY=new Intl.Collator("zh-TW-u-co-zhuyin");SORT_BH=new Intl.Collator("zh-TW-u-co-stroke");}catch(e){}
+function sortAgg(agg,mode){
+  var a=agg.slice(),col=mode==="zh"?SORT_BH:SORT_ZY;
+  function cmpName(x,y){var c=col?col.compare(x.raw,y.raw):(x.raw<y.raw?-1:x.raw>y.raw?1:0);return c||(x.n<y.n?-1:x.n>y.n?1:0)||x.p-y.p;}
+  if(mode==="name"||mode==="zh")a.sort(cmpName);
+  else if(mode==="qty")a.sort(function(x,y){return y.q-x.q||cmpName(x,y);});
+  return a;
+}
 function aggregate(list){
   var map={},order=[],hasOpt=false;
   list.forEach(function(o){if(o.opt)hasOpt=true;o.items.forEach(function(i){var k=i.n+"|"+i.p+"|"+(o.opt||"");if(!map[k]){map[k]={n:i.n+(o.opt?"（"+o.opt+"）":""),raw:i.n,p:i.p,q:0};order.push(k);}map[k].q+=i.q;});});
@@ -668,7 +677,7 @@ function renderSummary(){
   var cb=$("#closeBtn");
   if(!m){$("#sumTable").innerHTML='<p class="muted">沒有選到菜單。</p>';$("#sumPeople").innerHTML="";$("#sumText").value="";cb.hidden=true;$("#openBtn").hidden=true;return;}
   cb.hidden=false;cb.textContent=m.closed?"重新開放收單":"截止收單";var ob=$("#openBtn");ob.hidden=false;ob.disabled=m.key===S.active;ob.textContent=m.key===S.active?"目前大家看到這份":"設為大家看到的菜單";
-  var agg=aggregate(list),total=list.reduce(function(a,o){return a+o.total;},0),cnt=agg.reduce(function(a,r){return a+r.q;},0);
+  var agg=sortAgg(aggregate(list),S.sumSort),total=list.reduce(function(a,o){return a+o.total;},0),cnt=agg.reduce(function(a,r){return a+r.q;},0);
   $("#sumTable").innerHTML=agg.length?'<table><thead><tr><th>品項</th><th class="num">單價</th><th class="num">數量</th><th class="num">小計</th><th></th></tr></thead><tbody>'+
     agg.map(function(r){
       var fx=S.fix&&S.fix.n===r.raw&&S.fix.p===r.p;
@@ -695,6 +704,8 @@ function renderSummary(){
   document.addEventListener("change",function(ev){if(ev.target&&ev.target.id==="mnName"){var n=$("#mnNew");n.hidden=ev.target.value!=="__new__";if(!n.hidden)n.focus();}});
   document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target&&(ev.target.id==="mnAmt"||ev.target.id==="mnItem"||ev.target.id==="mnShop"||ev.target.id==="mnNew"))mnSubmit();});
 })();
+S.sumSort="name";
+(function(){try{var v=localStorage.getItem("pv_sumsort");if(["name","zh","qty","order"].indexOf(v)>=0)S.sumSort=v;}catch(e){}var el=document.getElementById("sumSort");if(el){el.value=S.sumSort;el.addEventListener("change",function(){S.sumSort=el.value;try{localStorage.setItem("pv_sumsort",S.sumSort);}catch(e){}renderSummary();});}})();
 (function(){try{var m=localStorage.getItem("pv_method");if(["現金","Line Pay","玉山轉帳"].indexOf(m)>=0)S.payMethod=m;}catch(e){}})();
 function renderMethod(){
   var c=$("#methodCard");if(!c)return;
