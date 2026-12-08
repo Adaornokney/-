@@ -103,6 +103,7 @@ td.num,th.num{text-align:right}
 .mcard{flex:0 0 210px;scroll-snap-align:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;text-align:left;font:inherit;color:inherit}
 .mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.seg button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.extrow{margin:0 0 10px}.extline{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}.extline .muted{font-size:14px;white-space:nowrap;flex:0 0 auto}.extline button{padding:6px 9px;font-size:14px;white-space:nowrap;flex:0 0 auto}.extline input{width:60px;min-width:0;flex:0 1 60px;padding:6px 8px;font-size:16px}.extrow .msg{display:block;margin-top:4px}
 .sharerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.btnlink{display:inline-block;padding:6px 14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 .pushbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.pushbar .grow{flex:1 1 180px}
 .metarow{display:flex;flex-wrap:wrap;gap:0 16px;margin:2px 0 6px}.metarow .deadline{margin:0}
@@ -160,7 +161,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <div id="banner" class="banner" hidden></div>
   <div id="menuTitle"></div>
   <div class="metarow"><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
-  <div id="extendRow" class="sharerow" hidden><span class="muted" style="font-size:14px">延長截止：</span><button type="button" class="ghost" data-act="extend" data-m="3">+3 分</button><button type="button" class="ghost" data-act="extend" data-m="5">+5 分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10 分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘" style="width:78px"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button><span id="extMsg" class="msg" role="status"></span></div>
+  <div id="extendRow" class="extrow" hidden><div class="extline"><span class="muted">延長截止</span><button type="button" class="ghost" data-act="extend" data-m="5">+5分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button></div><span id="extMsg" class="msg" role="status"></span></div>
   <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><button type="button" class="ghost" data-act="pushsend" id="pushSendBtn" hidden>🔔 推播通知</button><span id="shareMsg" class="msg" role="status"></span></div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
   <nav id="tabs" class="tabs" role="tablist">
@@ -449,7 +450,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.08-f";
+var APP_VERSION="2026.12.08-g";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
