@@ -103,6 +103,7 @@ td.num,th.num{text-align:right}
 .mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.seg button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .sharerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.btnlink{display:inline-block;padding:6px 14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
+.metarow{display:flex;flex-wrap:wrap;gap:0 16px;margin:2px 0 6px}.metarow .deadline{margin:0}
 .deadline{margin:2px 0 6px;font-size:14px;color:var(--muted)}.deadline b{color:var(--ink)}.deadline.soon b{color:var(--warn)}.deadline.over b{color:var(--bad)}
 .erpanel{background:var(--soft,rgba(127,127,127,.08));border-radius:8px;padding:10px;margin:2px 0 8px}.erpanel .mnform{margin-bottom:8px}
 .owecard{border-color:var(--warn);background:var(--warn-soft)}.owecard .big{font-size:28px;font-weight:700;color:var(--warn);line-height:1.2}.owecard .sub{color:var(--muted);font-size:13px;margin-top:2px}.paidtoggle td{padding:6px 0}.paidtoggle button{width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:8px 2px;cursor:pointer}
@@ -156,8 +157,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   </div>
   <div id="banner" class="banner" hidden></div>
   <div id="menuTitle"></div>
-  <div id="platLine" class="deadline" hidden></div>
-  <div id="deadlineLine" class="deadline" hidden></div>
+  <div class="metarow"><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
   <div id="extendRow" class="sharerow" hidden><span class="muted" style="font-size:14px">延長截止：</span><button type="button" class="ghost" data-act="extend" data-m="3">+3 分</button><button type="button" class="ghost" data-act="extend" data-m="5">+5 分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10 分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘" style="width:78px"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button><span id="extMsg" class="msg" role="status"></span></div>
   <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><span id="shareMsg" class="msg" role="status"></span></div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
@@ -444,7 +444,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.08-c";
+var APP_VERSION="2026.12.08-d";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -522,16 +522,16 @@ function renderShare(){
 function renderPlat(){
   var el=$("#platLine"),m=curMenu();
   if(!m||!m.platform||(noOpen()&&!S.admin)){el.hidden=true;el.textContent="";return;}
-  el.innerHTML='訂購平台：<b>'+esc(m.platform)+'</b>';el.hidden=false;
+  el.innerHTML='平台：<b>'+esc(m.platform)+'</b>';el.hidden=false;
 }
 function renderDeadline(){
   var el=$("#deadlineLine"),m=curMenu();
   if(!m||!m.deadline||(noOpen()&&!S.admin)){el.hidden=true;el.textContent="";return;}
   var left=m.deadline-nowMs(),t=HMFMT.format(new Date(m.deadline)),txt;
   el.className="deadline";
-  if(m.closed&&left<=0){txt='截止時間 <b>'+t+'</b>（已截止）';el.className="deadline over";}
+  if(m.closed&&left<=0){txt='截止 <b>'+t+'</b>（已截止）';el.className="deadline over";}
   else if(m.closed){txt='已截止（原訂 <b>'+t+'</b>）';el.className="deadline over";}
-  else{var mins=Math.max(1,Math.ceil(left/60000));txt='截止時間 <b>'+t+'</b>（還剩 '+(mins>=60?Math.floor(mins/60)+" 小時 "+(mins%60?mins%60+" 分鐘":""):mins+" 分鐘")+'）';if(left<=5*60000)el.className="deadline soon";}
+  else{var mins=Math.max(1,Math.ceil(left/60000));txt='截止 <b>'+t+'</b>（剩 '+(mins>=60?Math.floor(mins/60)+" 小時 "+(mins%60?mins%60+" 分":""):mins+" 分鐘")+'）';if(left<=5*60000)el.className="deadline soon";}
   el.innerHTML=txt;el.hidden=false;
 }
 setInterval(function(){if(!S.menus)return;var before=S.menus.map(function(m){return m.closed;}).join();effClosed();if(S.menus.map(function(m){return m.closed;}).join()!==before)renderAll();else renderDeadline();},15000);
