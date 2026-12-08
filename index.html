@@ -156,6 +156,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   </div>
   <div id="banner" class="banner" hidden></div>
   <div id="menuTitle"></div>
+  <div id="platLine" class="deadline" hidden></div>
   <div id="deadlineLine" class="deadline" hidden></div>
   <div id="extendRow" class="sharerow" hidden><span class="muted" style="font-size:14px">延長截止：</span><button type="button" class="ghost" data-act="extend" data-m="3">+3 分</button><button type="button" class="ghost" data-act="extend" data-m="5">+5 分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10 分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘" style="width:78px"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button><span id="extMsg" class="msg" role="status"></span></div>
   <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><span id="shareMsg" class="msg" role="status"></span></div>
@@ -443,7 +444,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.07-e";
+var APP_VERSION="2026.12.08-c";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -502,12 +503,13 @@ function renderTop(){
   }
   var m=curMenu(),pill=$("#pill");$("#menuField").hidden=!S.admin;$("#menuTitle").textContent=(!S.admin&&m&&!noOpen())?menuLabel(m):"";
   if(m&&!noOpen()){pill.hidden=false;pill.textContent=m.closed?"已截止":"收單中";pill.className="pill"+(m.closed?" closed":"");}else pill.hidden=true;
-  renderDeadline();renderShare();
+  renderPlat();renderDeadline();renderShare();
 }
 var HMFMT=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hour12:false});
 function shareText(m){
   var url=location.href.split(/[?#]/)[0],ic={lunch:"🍱",dinner:"🍽️",drink:"🧋"}[m.meal]||"🍴";
   var t=ic+" 開團囉！"+(MEAL[m.meal]||"")+"・"+(m.shop||"")+"（"+dayLabel(m.date)+"）\n";
+  if(m.platform)t+="🛒 訂購平台："+m.platform+"\n";
   if(m.deadline)t+="⏰ 截止時間 "+HMFMT.format(new Date(m.deadline))+"\n";
   return t+"👉 點餐連結："+url;
 }
@@ -516,6 +518,11 @@ function renderShare(){
   if(!S.admin||!m||m.closed){row.hidden=true;return;}
   $("#shareLine").href="https://line.me/R/share?text="+encodeURIComponent(shareText(m));
   row.hidden=false;
+}
+function renderPlat(){
+  var el=$("#platLine"),m=curMenu();
+  if(!m||!m.platform||(noOpen()&&!S.admin)){el.hidden=true;el.textContent="";return;}
+  el.innerHTML='訂購平台：<b>'+esc(m.platform)+'</b>';el.hidden=false;
 }
 function renderDeadline(){
   var el=$("#deadlineLine"),m=curMenu();
@@ -941,7 +948,10 @@ $("#copyAcct").addEventListener("click",function(){
 document.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains("dy")){if(d.open)S.openDay[d.dataset.k]=1;else delete S.openDay[d.dataset.k];return;}
   if(d&&d.classList&&d.classList.contains("un")){if(d.open)S.openUn[d.dataset.p]=1;else delete S.openUn[d.dataset.p];}},true);
 function setAdminTabs(on,viewer){document.querySelectorAll("#tabs [data-admin]").forEach(function(b){b.hidden=!(on||(viewer&&b.dataset.tab==="hist"));});}
+function resetSetupDate(){var d=$("#setDate");if(d&&d.value!==todayStr()){d.value=todayStr();$("#setMeal").value=defaultMeal();}dateArm="";}
+var dateArm="";
 function showTab(t){
+  if(t==="setup")resetSetupDate();
   S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
   ["order","unpaid","pay","howto","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
@@ -952,6 +962,7 @@ function dbError(e){return errText(e);}
 document.addEventListener("click",function(ev){
   var b=ev.target.closest("button");if(!b)return;
   var act=b.dataset.act;
+  if(act==="retry"){b.disabled=true;b.textContent="重試中…";refresh().then(function(){loadRoster();}).catch(function(e){showBanner("還是連不上："+dbError(e),true);});return;}
   if(b.closest("#tabs")&&b.dataset.tab){showTab(b.dataset.tab);return;}
   if(act==="inc"||act==="dec"){
     var m=curMenu();if(!m||(act==="inc"&&m.closed&&!S.editId))return;
@@ -1167,6 +1178,7 @@ $("#openMenuBtn").addEventListener("click",async function(){
   var el=$("#openMsg"),shop=$("#shopSel").value,date=$("#setDate").value,meal=$("#setMeal").value;
   if(!shop){msg(el,"請先選一家店。","err");return;}
   if(!date){msg(el,"請選日期。","err");return;}
+  if(date!==todayStr()&&dateArm!==date){dateArm=date;msg(el,"注意：日期是 "+dayLabel(date)+"，不是今天。確定的話再按一次「開單」。","err");return;}
   var btn=$("#openMenuBtn");btn.disabled=true;msg(el,"開單中…");
   try{
     var dsel=$("#setDeadline").value,mins=dsel==="custom"?Number($("#setDeadlineCustom").value):Number(dsel);
@@ -1268,8 +1280,12 @@ function restoreCache(){
   var c=cacheRead();if(!c||!c.st)return false;
   try{applyState(c.st,true);if(c.roster&&c.roster.length){S.roster=c.roster;S.rosterLoaded=true;renderNames();}renderAll();return true;}catch(e){return false;}
 }
+function showBanner(txt,retry){var b=$("#banner");b.hidden=false;b.textContent=txt;if(retry){var r=document.createElement("button");r.type="button";r.className="ghost";r.dataset.act="retry";r.textContent="重試";r.style.cssText="margin-left:10px;padding:3px 12px";b.appendChild(r);}}
+var slowTimer=null;
 async function refresh(){
-  var st=await call("getState",S.admin?S.pin:"");
+  clearTimeout(slowTimer);slowTimer=setTimeout(function(){showBanner("連不上伺服器（超過 15 秒沒有回應），請稍後重試。",true);},15000);
+  var st;
+  try{st=await call("getState",S.admin?S.pin:"");}finally{clearTimeout(slowTimer);}
   applyState(st);cacheWrite({st:st});$("#banner").hidden=true;
   if((S.admin||S.viewer)&&S.tab==="hist"){try{S.hist=await call("getHistory",S.pin);}catch(e){}}
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
@@ -1302,13 +1318,13 @@ $("#pinGo").addEventListener("click",function(){tryPin($("#pinIn").value,false);
 $("#pinIn").addEventListener("keydown",function(e){if(e.key==="Enter")tryPin($("#pinIn").value,false);});
 async function init(){
   renderHowto();renderVer();
-  $("#setDate").value=todayStr();$("#setMeal").value=defaultMeal();
+  $("#setDate").value=todayStr();$("#setMeal").value=defaultMeal();$("#setDate").addEventListener("change",function(){dateArm="";});document.addEventListener("visibilitychange",function(){if(!document.hidden&&S.tab==="setup")resetSetupDate();});
   try{S.mine=JSON.parse(store("pv_mine")||"{}")||{};}catch(e){S.mine={};}
   renderDraft();renderCart();renderMenu();
   var saved=store("pv_pin");
   if(saved)await tryPin(saved,true);else if(restoreCache())applyStoredName();
   await Promise.all([
-    refresh().catch(function(e){var b=$("#banner");b.hidden=false;b.textContent="讀取資料失敗："+dbError(e)+(S.loaded?"（目前顯示的是上次的資料）":"");}),
+    refresh().catch(function(e){showBanner("讀取資料失敗："+dbError(e)+(S.loaded?"（目前顯示的是上次的資料）":""),true);}),
     loadRoster()
   ]);
   applyStoredName();
