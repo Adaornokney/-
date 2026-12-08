@@ -44,11 +44,12 @@ html{scroll-behavior:smooth}
 <header><img src="header-logo.png" alt="我訂"><b>訂餐系統</b></header>
 <div class="card">
 <h1>開啟開團通知</h1>
-<p class="muted">開啟後，有人開團時手機會立刻跳出提醒，不用一直盯著 LINE。以下以 iPhone 為例，約 2 分鐘完成。</p>
+<p class="muted">開啟後，有人開團時手機會立刻跳出提醒，不用一直盯著 LINE。iPhone 約 2 分鐘完成，Android 步驟在下方。</p>
 </div>
 <div class="card">
 <h2>先看一下：手機桌面有「我訂」圖示嗎？</h2>
 <div class="pick"><a href="#has">有，已經加到桌面</a><a href="#no">沒有，還沒加</a></div>
+<p class="muted" style="margin:10px 0 0">用 Android 手機？請直接看 <a href="#android" style="color:var(--accent);font-weight:700">Android 步驟</a>。</p>
 </div>
 <div class="card" id="has"><h2>已經有「我訂」圖示：3 步開啟通知</h2>
 <div class="hstep"><div class="hnum">1</div><div class="hbody"><b>從桌面的「我訂」圖示打開</b><p>點手機桌面上的「我訂」圖示。</p><div class="hwarn">一定要從桌面圖示打開，從 Safari 或 LINE 開的畫面無法開啟通知。</div><img src="notify4.jpg" alt="從桌面的「我訂」圖示打開 示意圖" loading="lazy"></div></div>
@@ -64,12 +65,17 @@ html{scroll-behavior:smooth}
 </div>
 <div class="card">
 <h2>不小心按錯了？</h2>
-<p style="margin:0;line-height:1.7"><b>按了「不允許」：</b>到手機「設定 → 通知 → 我訂」，把「允許通知」打開。<br><b>按了「關閉通知」：</b>到「開啟通知」分頁，再按「開啟通知」就好，不用進手機設定。</p>
+<p style="margin:0;line-height:1.7"><b>iPhone 按了「不允許」：</b>到手機「設定 → 通知 → 我訂」，把「允許通知」打開。<br><b>Android 按了「封鎖」：</b>點網址列左邊的圖示 →「權限」→「通知」→ 改成「允許」。<br><b>按了「關閉通知」（iPhone、Android 相同）：</b>到「開啟通知」分頁，再按「開啟通知」就好，不用進手機設定。</p>
 </div>
-<div class="card">
-<h2>使用 Android 手機或電腦？</h2>
-<p style="margin:0;line-height:1.7">用 Chrome 開啟訂餐系統網址，到「開啟通知」分頁按「開啟通知」，瀏覽器詢問時按「允許」就完成了，不用加到主畫面。想放到桌面的話，點右上角「⋮」選單，選「加到主畫面」或「安裝應用程式」。</p>
+<div class="card" id="android"><h2>Android 手機：開啟通知</h2>
+<p class="muted" style="margin-bottom:12px">用 Chrome 開啟就能收通知，不用加到主畫面。</p>
+<div class="hstep"><div class="hnum">1</div><div class="hbody"><b>用 Chrome 開啟訂餐網址</b><p>在 LINE 點連結後，點右上角或右下角的選單，選「用其他應用程式開啟」或「在 Chrome 中開啟」。</p><div class="hwarn">Samsung 手機請用 Chrome，不要用內建的 Samsung Internet，它可能收不到通知。</div></div></div>
+<div class="hstep"><div class="hnum">2</div><div class="hbody"><b>按「開啟通知」</b><p>點上方的「開啟通知」分頁，按裡面的「開啟通知」。也可以在點餐頁最上面的「開啟開團通知」按「開啟」。</p></div></div>
+<div class="hstep"><div class="hnum">3</div><div class="hbody"><b>跳出詢問時按「允許」</b><p>Chrome 會跳出「要允許 adaornokney.github.io 傳送通知嗎？」，按「允許」。</p></div></div>
+<div class="hstep"><div class="hnum">4</div><div class="hbody"><b>完成！</b><p>之後有人開團，手機就會跳出通知，點通知就能直接進入點餐頁。</p></div></div>
 </div>
+<div class="card"><h2>Android：想放到桌面（選用）</h2>
+<p style="margin:0;line-height:1.7">點 Chrome 右上角「⋮」選單，選「加到主畫面」或「安裝應用程式」，再按「安裝」或「新增」。之後從桌面圖示打開也能收到通知。</p></div>
 <div class="card">
 <h2>做完了嗎？</h2>
 <p class="muted" style="margin-bottom:12px">以後都從桌面的「我訂」圖示打開，就能點餐、查看未結清和付款，也會收到開團通知。</p>
