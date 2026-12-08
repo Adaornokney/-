@@ -11,6 +11,7 @@
 <meta property="og:description" content="點餐、查看未結清金額">
 <meta property="og:image" content="https://adaornokney.github.io/-/apple-touch-icon.png?v=4">
 <meta name="description" content="點餐、查看未結清金額">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="icon" type="image/png" href="apple-touch-icon.png?v=4">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -103,6 +104,7 @@ td.num,th.num{text-align:right}
 .mnform{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mnform .field{min-width:0}.mnform input,.mnform select{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}.seg button[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .sharerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.btnlink{display:inline-block;padding:6px 14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
+.pushbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.pushbar .grow{flex:1 1 180px}
 .metarow{display:flex;flex-wrap:wrap;gap:0 16px;margin:2px 0 6px}.metarow .deadline{margin:0}
 .deadline{margin:2px 0 6px;font-size:14px;color:var(--muted)}.deadline b{color:var(--ink)}.deadline.soon b{color:var(--warn)}.deadline.over b{color:var(--bad)}
 .erpanel{background:var(--soft,rgba(127,127,127,.08));border-radius:8px;padding:10px;margin:2px 0 8px}.erpanel .mnform{margin-bottom:8px}
@@ -159,7 +161,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <div id="menuTitle"></div>
   <div class="metarow"><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
   <div id="extendRow" class="sharerow" hidden><span class="muted" style="font-size:14px">延長截止：</span><button type="button" class="ghost" data-act="extend" data-m="3">+3 分</button><button type="button" class="ghost" data-act="extend" data-m="5">+5 分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10 分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘" style="width:78px"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button><span id="extMsg" class="msg" role="status"></span></div>
-  <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><span id="shareMsg" class="msg" role="status"></span></div>
+  <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><button type="button" class="ghost" data-act="pushsend" id="pushSendBtn" hidden>🔔 推播通知</button><span id="shareMsg" class="msg" role="status"></span></div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
   <nav id="tabs" class="tabs" role="tablist">
     <button role="tab" data-tab="order" aria-selected="true">點餐</button>
@@ -174,6 +176,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <div id="scroller">
 
   <section id="tab-order" class="wrap" style="gap:14px">
+    <div id="pushNudge" class="card pushbar" hidden><span class="grow">🔔 開啟開團通知，開單時第一時間收到提醒</span><button type="button" class="primary" style="padding:5px 14px" data-act="pushon">開啟</button><button type="button" class="ghost" style="padding:5px 12px" data-act="pushno">不用了</button></div>
     <div id="closedNotice" class="card" hidden><p style="margin:0;text-align:center;padding:18px 0"><b>目前沒有開放中的訂單</b><br><span class="muted">請等管理者開單後再回來點餐。</span></p></div>
     <div id="recentCard" class="card" hidden><h2>最近訂單</h2><p id="recentLabel" class="muted" style="margin:0 0 8px"></p><div id="recentList"></div></div>
     <div id="orderBody" class="wrap" style="gap:14px">
@@ -209,6 +212,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <h2>把訂餐系統加到手機桌面</h2>
       <p class="muted" style="margin:0">加到桌面後，點圖示就能像 App 一樣直接開啟，不用每次找網址。以下以 iPhone 的 Safari 為例，約 1 分鐘完成。</p>
     </div>
+    <div class="card" id="pushCard" hidden><h2>開團通知</h2><p id="pushStatus" class="muted" style="margin:0 0 10px"></p><div class="pushbar"><button type="button" class="primary" id="pushBtn" data-act="pushtoggle" style="padding:6px 16px"></button><span id="pushMsg" class="msg" role="status"></span></div></div>
     <div class="card" id="howtoSteps"></div>
     <div class="card">
       <h2>使用 Android 手機？</h2>
@@ -297,6 +301,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
         <div class="field"><label for="setDeadline">截止時間（從開單開始算）</label><select id="setDeadline"><option value="10">10 分鐘</option><option value="20">20 分鐘</option><option value="30">30 分鐘</option><option value="custom">自訂分鐘…</option><option value="0">不限時（手動截止）</option></select></div>
         <div class="field" id="setDeadlineCustomBox" hidden><label for="setDeadlineCustom">自訂幾分鐘</label><input id="setDeadlineCustom" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="例如 45"></div>
       </div>
+      <label id="notifyLbl" style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer" hidden><input id="notifyChk" type="checkbox" checked style="width:auto;margin:0"> 開單後推播通知已訂閱的同事</label>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer"><input id="feeChk" type="checkbox" style="width:auto;margin:0"> 加入「斗內Foodpanda平台費QQ」NT$15（菜單最後一項）</label>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <button id="openMenuBtn" class="primary" disabled>開單並讓大家看到</button>
@@ -444,7 +449,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.08-d";
+var APP_VERSION="2026.12.08-e";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -512,6 +517,53 @@ function shareText(m){
   if(m.platform)t+="🛒 訂購平台："+m.platform+"\n";
   if(m.deadline)t+="⏰ 截止時間 "+HMFMT.format(new Date(m.deadline))+"\n";
   return t+"👉 點餐連結："+url;
+}
+var PUSH={os:null,ready:false,started:false,err:""};
+function isIOS(){var ua=navigator.userAgent||"";return /iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+function isStandalone(){return !!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));}
+function pushBase(){return location.pathname.replace(/[^\/]*$/,"");}
+function initPush(){
+  if(!S.pushAppId){renderPush();return;}
+  if(PUSH.started){renderPush();return;}
+  PUSH.started=true;
+  window.OneSignalDeferred=window.OneSignalDeferred||[];
+  window.OneSignalDeferred.push(async function(OS){
+    try{
+      await OS.init({appId:S.pushAppId,serviceWorkerPath:pushBase().slice(1)+"OneSignalSDKWorker.js",serviceWorkerParam:{scope:pushBase()},notifyButton:{enable:false}});
+      PUSH.os=OS;PUSH.ready=true;
+      try{OS.User.PushSubscription.addEventListener("change",renderPush);}catch(e){}
+    }catch(e){PUSH.err=(e&&e.message)||"初始化失敗";}
+    renderPush();
+  });
+  var sc=document.createElement("script");sc.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";sc.defer=true;
+  sc.onerror=function(){PUSH.err="載入通知元件失敗，請檢查網路";renderPush();};
+  document.head.appendChild(sc);
+  renderPush();
+}
+function pushState(){
+  if(!S.pushAppId)return {k:"off"};
+  if(isIOS()&&!isStandalone())return {k:"ios",t:"iPhone 要先「加到主畫面」，再從主畫面的圖示開啟，才能開啟通知（做法在下方）。"};
+  if(PUSH.err)return {k:"err",t:"通知功能暫時無法使用："+PUSH.err};
+  if(!PUSH.ready)return {k:"wait",t:"準備中…"};
+  var sup=true;try{sup=PUSH.os.Notifications.isPushSupported();}catch(e){}
+  if(!sup)return {k:"nosup",t:"這個瀏覽器不支援推播通知。"};
+  var denied=false;try{denied=window.Notification&&Notification.permission==="denied";}catch(e){}
+  if(denied)return {k:"denied",t:"通知被封鎖了。請到手機「設定 → 通知 → 我訂」（或瀏覽器的網站設定）開啟，再回來這裡。"};
+  var on=false;try{on=!!PUSH.os.User.PushSubscription.optedIn;}catch(e){}
+  return on?{k:"on",t:"已開啟 ✅ 有人開單時，這支手機會收到通知。"}:{k:"can",t:"還沒開啟。開啟後，有人開單時這支手機會收到通知。"};
+}
+function renderPush(){
+  var st=pushState(),card=$("#pushCard");
+  card.hidden=st.k==="off";
+  if(st.k!=="off"){
+    $("#pushStatus").textContent=st.t;
+    var b=$("#pushBtn");b.hidden=!(st.k==="can"||st.k==="on");
+    b.textContent=st.k==="on"?"關閉通知":"開啟通知";b.className=st.k==="on"?"ghost":"primary";
+  }
+  var skip=false;try{skip=localStorage.getItem("pv_pushno")==="1";}catch(e){}
+  $("#pushNudge").hidden=!(st.k==="can"&&!skip&&S.loaded&&!S.admin);
+  $("#notifyLbl").hidden=!(S.pushAppId&&S.admin);
+  var sb=$("#pushSendBtn");if(sb)sb.hidden=!(S.pushAppId&&S.admin);
 }
 function renderShare(){
   var m=curMenu(),row=$("#shareRow");$("#extendRow").hidden=!(S.admin&&m);
@@ -975,6 +1027,20 @@ document.addEventListener("click",function(ev){
     clearTimeout(payTimer);payArm=null;b.disabled=true;
     call("undoPaidAll",S.pin,Number(b.dataset.row)).then(function(r){msg($("#histMsg"),"已把「"+b.dataset.name+"」"+r.count+" 筆、共 "+money(r.total)+" 改回未結清。","ok");return loadHist();}).catch(function(e){b.disabled=false;b.textContent=b.dataset.t||"還原這次整人結清";msg($("#histMsg"),"還原失敗："+dbError(e),"err");});return;
   }
+  if(act==="pushon"||act==="pushtoggle"){
+    if(!PUSH.ready)return;
+    var pm=$("#pushMsg"),on=false;try{on=!!PUSH.os.User.PushSubscription.optedIn;}catch(e){}
+    var pr;try{pr=on&&act==="pushtoggle"?PUSH.os.User.PushSubscription.optOut():PUSH.os.User.PushSubscription.optIn();}catch(e){msg(pm,"操作失敗："+e.message,"err");return;}
+    Promise.resolve(pr).then(function(){renderPush();msg(pm,on&&act==="pushtoggle"?"已關閉通知":"","ok");if(!(on&&act==="pushtoggle"))setTimeout(renderPush,800);}).catch(function(e){msg(pm,"操作失敗："+((e&&e.message)||e),"err");});
+    return;
+  }
+  if(act==="pushno"){try{localStorage.setItem("pv_pushno","1");}catch(e){}renderPush();return;}
+  if(act==="pushsend"){
+    var m2=curMenu(),sm2=$("#shareMsg");if(!m2)return;
+    b.disabled=true;msg(sm2,"發送中…");
+    call("sendOpenPush",S.pin,m2.key,location.href.split(/[?#]/)[0]).then(function(){msg(sm2,"已發送推播","ok");}).catch(function(e){msg(sm2,dbError(e),"err");}).then(function(){b.disabled=false;});
+    return;
+  }
   if(act==="extend"){
     var m1=curMenu(),xm=$("#extMsg");if(!m1)return;
     var mins=b.dataset.m==="custom"?Number($("#extCustom").value):Number(b.dataset.m);
@@ -1186,6 +1252,10 @@ $("#openMenuBtn").addEventListener("click",async function(){
     try{localStorage.setItem("pv_deadline",dsel==="custom"?"custom:"+mins:dsel);}catch(e){}
     var key=await call("openMenu",S.pin,{date:date,meal:meal,shop:shop,fee:$("#feeChk").checked,minutes:mins});
     S.sel=key;S.picked=false;S.cart={};resetEdit();await refresh();showTab("order");msg(el,"");
+    if(S.pushAppId&&$("#notifyChk").checked){
+      var sm3=$("#shareMsg");msg(sm3,"發送推播中…");
+      call("sendOpenPush",S.pin,key,location.href.split(/[?#]/)[0]).then(function(){msg(sm3,"已開單，並已推播通知","ok");}).catch(function(e){msg(sm3,"已開單，但推播沒送出："+dbError(e),"err");});
+    }
   }catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;
 });
@@ -1275,7 +1345,7 @@ function cacheRead(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null
 function cacheWrite(patch){if(S.admin||S.viewer)return;try{var c=cacheRead()||{};for(var k in patch)c[k]=patch[k];c.t=Date.now();localStorage.setItem(CACHE_KEY,JSON.stringify(c));}catch(e){}}
 function nowMs(){return Date.now()+(S.skew||0);}
 function effClosed(){S.menus.forEach(function(m){if(m.deadline&&!m.closed&&nowMs()>=m.deadline)m.closed=true;});}
-function applyState(st,fromCache){if(!fromCache&&typeof st.now==="number")S.skew=st.now-Date.now();S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;effClosed();}
+function applyState(st,fromCache){if(!fromCache&&typeof st.now==="number")S.skew=st.now-Date.now();S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;S.pushAppId=st.pushAppId||"";effClosed();initPush();}
 function restoreCache(){
   var c=cacheRead();if(!c||!c.st)return false;
   try{applyState(c.st,true);if(c.roster&&c.roster.length){S.roster=c.roster;S.rosterLoaded=true;renderNames();}renderAll();return true;}catch(e){return false;}
