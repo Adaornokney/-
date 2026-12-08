@@ -167,7 +167,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <button role="tab" data-tab="order" aria-selected="true">點餐</button>
     <button role="tab" data-tab="unpaid" aria-selected="false">未結清</button>
     <button role="tab" data-tab="pay" aria-selected="false">我要付款</button>
-    <button role="tab" data-tab="howto" aria-selected="false">加到桌面</button>
+    <button role="tab" data-tab="howto" aria-selected="false">開啟通知</button>
     <button role="tab" data-tab="sum" data-admin="1" hidden aria-selected="false">彙整</button>
     <button role="tab" data-tab="hist" data-admin="1" hidden aria-selected="false">記帳</button>
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false">菜單設定</button>
@@ -209,14 +209,14 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 
   <section id="tab-howto" class="wrap" style="gap:14px" hidden>
     <div class="card">
-      <h2>把訂餐系統加到手機桌面</h2>
-      <p class="muted" style="margin:0">加到桌面後，點圖示就能像 App 一樣直接開啟，不用每次找網址。以下以 iPhone 的 Safari 為例，約 1 分鐘完成。</p>
+      <h2>開啟開團通知</h2>
+      <p class="muted" style="margin:0">開啟後，有人開團時手機會立刻跳出提醒，不用一直盯著 LINE。iPhone 要先加到主畫面才能開啟，照下面步驟約 2 分鐘完成。已經從主畫面圖示開啟的話，直接按下方「開啟通知」就好。</p>
     </div>
-    <div class="card" id="pushCard" hidden><h2>開團通知</h2><p id="pushStatus" class="muted" style="margin:0 0 10px"></p><div class="pushbar"><button type="button" class="primary" id="pushBtn" data-act="pushtoggle" style="padding:6px 16px"></button><span id="pushMsg" class="msg" role="status"></span></div></div>
-    <div class="card" id="howtoSteps"></div>
+    <div class="card" id="pushCard" hidden><h2>這支手機的通知狀態</h2><p id="pushStatus" class="muted" style="margin:0 0 10px"></p><div class="pushbar"><button type="button" class="primary" id="pushBtn" data-act="pushtoggle" style="padding:6px 16px"></button><span id="pushMsg" class="msg" role="status"></span></div></div>
+    <div class="card"><h2>iPhone 設定步驟</h2><div id="howtoSteps"></div></div>
     <div class="card">
-      <h2>使用 Android 手機？</h2>
-      <p style="margin:0;line-height:1.7">用 Chrome 開啟網址，點右上角「⋮」選單，選「加到主畫面」或「安裝應用程式」，再按「新增」就完成了。</p>
+      <h2>使用 Android 手機或電腦？</h2>
+      <p style="margin:0;line-height:1.7">用 Chrome 開啟網址，在這個分頁按「開啟通知」，瀏覽器詢問時按「允許」就完成了，不用加到主畫面。想放到桌面的話，點右上角「⋮」選單，選「加到主畫面」或「安裝應用程式」。</p>
     </div>
   </section>
 
@@ -449,7 +449,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.08-e";
+var APP_VERSION="2026.12.08-f";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -542,7 +542,7 @@ function initPush(){
 }
 function pushState(){
   if(!S.pushAppId)return {k:"off"};
-  if(isIOS()&&!isStandalone())return {k:"ios",t:"iPhone 要先「加到主畫面」，再從主畫面的圖示開啟，才能開啟通知（做法在下方）。"};
+  if(isIOS()&&!isStandalone())return {k:"ios",t:"iPhone 要先「加到主畫面」，再從主畫面的圖示開啟，才能開啟通知（照下面的步驟做）。"};
   if(PUSH.err)return {k:"err",t:"通知功能暫時無法使用："+PUSH.err};
   if(!PUSH.ready)return {k:"wait",t:"準備中…"};
   var sup=true;try{sup=PUSH.os.Notifications.isPushSupported();}catch(e){}
@@ -672,25 +672,20 @@ function renderRecent(){
   card.hidden=false;
 }
 var HOWTO=[
-  {t:"用瀏覽器開啟網址",d:"在 LINE 點開訂餐系統的連結後，點畫面右下角的選單，選「在瀏覽器中開啟」。如果本來就是用 Safari 開的，可以直接做下一步。",w:"LINE 內建的瀏覽器沒有「加入主畫面」功能，一定要先用瀏覽器（Safari）開啟。"},
-  {t:"點「分享」按鈕",d:"在 Safari 畫面下方，點中間的「分享」按鈕，圖示是一個方框加一個向上的箭頭。"},
-  {t:"選「加入主畫面」",d:"在跳出的選單中往下滑，找到並點「加入主畫面」。如果沒看到，請把選單拉到最底，點「編輯動作」把它加進來。"},
-  {t:"按右上角「加入」",d:"名稱可以維持「訂餐」，也可以自己改。「打開為網頁 App」保持開啟，然後按右上角的「加入」。"},
-  {t:"完成！從桌面開啟",d:"回到手機桌面，會看到新的訂餐圖示。以後直接點它就能點餐、查看未結清和付款。"}
+  {t:"用 Safari 開啟網址",d:"在 LINE 點開訂餐系統的連結後，點畫面右下角的選單，選「在瀏覽器中開啟」。如果本來就是用 Safari 開的，可以直接做下一步。",w:"LINE 內建的瀏覽器沒有「加入主畫面」功能，一定要先用 Safari 開啟。"},
+  {t:"點「分享」，選「加入主畫面」",d:"點 Safari 下方的「分享」按鈕（方框加向上箭頭），在跳出的選單中找到並點「加入主畫面」。選單要往下滑才會看到的話，請往下滑。",img:"notify2.jpg"},
+  {t:"按右上角「加入」",d:"名稱可以維持「我訂」，「打開為網頁 App」保持開啟，然後按右上角的「加入」。",img:"notify3.jpg"},
+  {t:"回到主畫面，點「我訂」圖示",d:"手機桌面會出現「我訂」的圖示，以後都從這個圖示開啟。",w:"一定要從桌面的圖示打開，從 Safari 開的畫面無法開啟通知。",img:"notify4.jpg"},
+  {t:"按「開啟」",d:"在點餐頁最上面會看到「開啟開團通知」，按「開啟」。也可以到「開啟通知」分頁，按上方的「開啟通知」。",img:"notify5.jpg"},
+  {t:"跳出詢問時按「允許」",d:"手機會問「我訂」想要傳送通知，按「允許」。",img:"notify6.jpg"},
+  {t:"完成！",d:"之後有人開團，手機就會跳出通知，點通知就能直接進入點餐頁。",w:"如果不小心按了「不允許」，請到手機「設定 → 通知 → 我訂」，把「允許通知」打開。"}
 ];
-function howtoImg(n){
-  var names=["STEP"+n+".png","STEP"+n+".jpg","STEP"+n+".jpeg","STEP"+n+".PNG","STEP"+n+".JPG","step"+n+".png","step"+n+".jpg"];
-  return '<img src="'+names[0]+'" data-n="'+n+'" data-i="0" alt="步驟 '+n+' 圖示" loading="lazy">';
-}
 function renderHowto(){
   $("#howtoSteps").innerHTML=HOWTO.map(function(h,i){
-    return '<div class="hstep"><div class="hnum">'+(i+1)+'</div><div class="hbody"><b>'+esc(h.t)+'</b><p>'+esc(h.d)+'</p>'+(h.w?'<div class="hwarn">'+esc(h.w)+'</div>':"")+howtoImg(i+1)+'</div></div>';
+    return '<div class="hstep"><div class="hnum">'+(i+1)+'</div><div class="hbody"><b>'+esc(h.t)+'</b><p>'+esc(h.d)+'</p>'+(h.w?'<div class="hwarn">'+esc(h.w)+'</div>':"")+(h.img?'<img src="'+h.img+'" alt="步驟 '+(i+1)+' 示意圖" loading="lazy">':"")+'</div></div>';
   }).join("");
   [].forEach.call($("#howtoSteps").querySelectorAll("img"),function(im){
-    im.addEventListener("error",function(){
-      var n=im.dataset.n,names=["STEP"+n+".png","STEP"+n+".jpg","STEP"+n+".jpeg","STEP"+n+".PNG","STEP"+n+".JPG","step"+n+".png","step"+n+".jpg"],i=Number(im.dataset.i)+1;
-      if(i<names.length){im.dataset.i=i;im.src=names[i];}else{im.hidden=true;}
-    });
+    im.addEventListener("error",function(){im.hidden=true;});
   });
 }
 function renderToday(){
