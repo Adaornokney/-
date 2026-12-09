@@ -46,6 +46,11 @@ h2{font-size:15px;margin:0 0 8px;font-weight:700}
 select,input[type=text],input[type=date],input[type=search],input[type=number],textarea{
   font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0;width:100%}
 textarea{min-height:120px;resize:vertical}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;min-height:42px;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.3em;margin:0}
+.row>.field{min-width:0}
+.row.dual{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.row.dual>*{flex:none}
+.row>.field select,.row>.field input{max-width:100%}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
@@ -294,7 +299,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <div class="field" style="margin-top:10px"><label for="shopPlat">這家店的平台（可直接修改）</label><select id="shopPlat"></select>
         <div id="shopPlatNewBox" class="row" style="margin-top:6px;align-items:center" hidden><input id="shopPlatNew" type="text" maxlength="20" placeholder="輸入新平台名稱"><button id="shopPlatOk" class="primary" style="flex:0 0 auto">確定</button></div>
       </div>
-      <div class="row" style="margin-top:10px">
+      <div class="row dual" style="margin-top:10px">
         <div class="field"><label for="setDate">日期</label><input id="setDate" type="date"></div>
         <div class="field"><label for="setMeal">餐別</label><select id="setMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option></select></div>
       </div>
@@ -450,7 +455,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.08-g";
+var APP_VERSION="2026.12.09-b";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
