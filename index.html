@@ -295,7 +295,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <p class="muted" style="margin:0 0 10px">想吃哪一間、想喝哪一家？許個願，管理員會參考大家的願望開單。看到別人想吃的，按「我也要」+1。</p>
       <div class="field"><label for="wishName">你的姓名</label><select id="wishName"></select><input id="wishNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
       <div class="row dual" style="margin-top:10px">
-        <div class="field"><label for="wishType">時間</label><select id="wishType"><option value="today">今天想要</option><option value="later">想吃（喝）但不急</option></select></div>
+        <div class="field"><label for="wishType">時間</label><select id="wishType"><option value="today">今天想要</option><option value="tomorrow">明天想要</option><option value="later">想吃（喝）但不急</option></select></div>
         <div class="field"><label for="wishMeal">餐別</label><select id="wishMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option><option value="other">其他</option></select></div>
       </div>
       <div class="field" style="margin-top:10px"><label for="wishShop">店名</label><input id="wishShop" type="text" maxlength="30" placeholder="例如：鬍鬚張、五十嵐"></div>
@@ -535,7 +535,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.09-e";
+var APP_VERSION="2026.12.09-f";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1399,9 +1399,9 @@ function renderWishes(){
   var box=$("#wishLists");if(!S.wish){box.innerHTML="";return;}
   var me=wishMe(),L=S.wish.wishes;
   function by(f){return L.filter(f).sort(function(a,b){return b.votes.length-a.votes.length||a.at-b.at;});}
-  var today=by(function(w){return w.status==="open"&&w.type==="today";}),later=by(function(w){return w.status==="open"&&w.type==="later";}),done=by(function(w){return w.status==="opened";});
+  var td=S.wish.today,today=by(function(w){return w.status==="open"&&(w.type==="today"||(w.type==="tomorrow"&&w.date<td));}),tmr=by(function(w){return w.status==="open"&&w.type==="tomorrow"&&w.date>=td;}),later=by(function(w){return w.status==="open"&&w.type==="later";}),done=by(function(w){return w.status==="opened";});
   function sec(t,sub,arr){return '<div class="card"><h2>'+t+'</h2>'+(arr.length?arr.map(function(w){return wishCard(w,me);}).join(""):'<p class="muted" style="margin:0">'+sub+'</p>')+'</div>';}
-  box.innerHTML=sec("今天想要","今天還沒有人許願。",today)+sec("想吃（喝）但不急","目前沒有。",later)+(done.length?sec("今天已開單","",done):"");
+  box.innerHTML=sec("今天想要","今天還沒有人許願。",today)+sec("明天想要","目前沒有。",tmr)+sec("想吃（喝）但不急","目前沒有。",later)+(done.length?sec("今天已開單","",done):"");
 }
 $("#wishSend").addEventListener("click",async function(){
   var el=$("#wishMsg"),name=wishMe(),shop=$("#wishShop").value.trim();
