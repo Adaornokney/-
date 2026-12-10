@@ -381,7 +381,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <p class="muted" style="margin:0 0 10px">使用上遇到問題、想要新功能，都可以在這裡留言，管理員會看到並回覆。</p>
       <div class="chips" id="boardCats" role="group" aria-label="留言類別"><button type="button" data-act="boardCat" data-v="status" aria-pressed="true">使用狀況</button><button type="button" data-act="boardCat" data-v="idea" aria-pressed="false">修改建議</button><button type="button" data-act="boardCat" data-v="other" aria-pressed="false">其他</button></div>
       <div class="field" style="margin-top:10px"><label for="boardText">留言內容</label><textarea id="boardText" maxlength="300" rows="3" placeholder="寫下你遇到的問題，或希望新增的功能…"></textarea></div>
-      <div class="field" style="margin-top:10px"><label for="boardName">你的姓名</label><select id="boardName"></select><input id="boardNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
+      <div class="field" id="boardNameField" style="margin-top:10px"><label for="boardName">你的姓名</label><select id="boardName"></select><input id="boardNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
       <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button id="boardSend" class="primary">送出留言</button><span id="boardMsg" class="msg" role="status"></span></div>
     </div>
     <div class="card"><h2>大家的留言</h2><div id="boardList"></div></div>
@@ -391,7 +391,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div class="card">
       <h2>許願池</h2>
       <p class="muted" style="margin:0 0 10px">想吃哪一間、想喝哪一家？許個願，管理員會參考大家的願望開單。看到別人想吃的，按「我也要」+1。</p>
-      <div class="field"><label for="wishName">你的姓名</label><select id="wishName"></select><input id="wishNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
+      <div class="field" id="wishNameField"><label for="wishName">你的姓名</label><select id="wishName"></select><input id="wishNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
       <div class="row dual" style="margin-top:10px">
         <div class="field"><label for="wishType">時間</label><select id="wishType"><option value="today">今天想要</option><option value="tomorrow">明天想要</option><option value="later">想吃（喝）但不急</option></select></div>
         <div class="field"><label for="wishMeal">餐別</label><select id="wishMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option><option value="other">其他</option></select></div>
@@ -420,8 +420,8 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 
   <section id="tab-unpaid" class="wrap" style="gap:14px" hidden>
     <div class="card">
-      <h2>每個人的未結清金額</h2>
-      <p class="muted" style="margin:0 0 8px">已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。</p>
+      <h2 id="unTitle">每個人的未結清金額</h2>
+      <p id="unDesc" class="muted" style="margin:0 0 8px">已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。</p>
       <div id="unpaidBox"></div>
     </div>
   </section>
@@ -655,8 +655,8 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L1";
-var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
+var APP_VERSION="2026.12.11-L7-cf";
+var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
   if(window.google&&google.script&&google.script.run){
@@ -1173,14 +1173,15 @@ function renderAll(){
   if(S.admin){renderSummary();renderHistory();}else if(S.viewer){renderHistory();}
 }
 function renderUnpaid(){
-  var box=$("#unpaidBox");
+  var box=$("#unpaidBox"),mineOnly=plainUser();
+  $("#unTitle").textContent=mineOnly?"我的未結清金額":"每個人的未結清金額";
+  $("#unDesc").textContent=mineOnly?"這裡只會顯示你自己的未結清餐費。管理者收到款項、標記已付款後會從這裡消失。點下面的合計可以展開明細。":"已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。";
   if(!S.unpaidLoaded){box.innerHTML='<p class="muted" style="margin:0">'+(S.tab==="unpaid"?"載入中…":"")+'</p>';return;}
   var people={},canon=canonMap(S.unpaid);
   S.unpaid.forEach(function(o){var k=nameKey(o.person),p=people[k]||(people[k]={n:canon[k]||o.person,sum:0,list:[]});p.sum+=o.total;p.list.push(o);});
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.sum-a.sum;});
-  if(!arr.length){box.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費。</p>';return;}
+  if(!arr.length){box.innerHTML='<p class="muted" style="margin:0">'+(mineOnly?'你目前沒有未結清的餐費 👍':'目前沒有人有未結清的餐費。')+'</p>';return;}
   var all=arr.reduce(function(a,p){return a+p.sum;},0);
-  $("#tab-unpaid h2").textContent=plainUser()?"我的未結清金額":"每個人的未結清金額";
   box.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>'+(plainUser()?'你的未結清合計':'全部未結清（'+arr.length+' 人）')+'</span><span class="mono">'+money(all)+'</span></div>'+
     arr.map(function(p){
       return '<details class="un" data-p="'+esc(p.n)+'"'+(S.openUn[p.n]?" open":"")+'><summary><span class="nm">'+esc(p.n)+(S.admin&&p.list.some(function(o){return o.reportedAt;})?'<span class="pill rpt">已回報付款</span>':"")+'</span><span class="mono" style="font-weight:700;color:var(--warn)">'+money(p.sum)+'</span></summary><div class="det">'+
@@ -1210,6 +1211,7 @@ function renderPay(){
   if(plainUser()){var mine=arr.filter(function(x){return nameKey(x.n)===nameKey(S.me.nick);})[0];cur=mine?mine.n:"";}
   sel.value=cur;if(sel.value!==cur)sel.value="";
   var p=arr.filter(function(x){return x.n===sel.value;})[0];
+  if(plainUser()&&!p){body.innerHTML='<p class="muted" style="margin:0">你目前沒有未結清的餐費，不需要付款 👍</p>';return;}
   if(!arr.length){body.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費，不需要付款。</p>';return;}
   if(!p){body.innerHTML='<p class="muted" style="margin:0">請先選擇你的姓名，找不到的話代表你沒有未結清的餐費。</p>';return;}
   body.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>應付金額</span><span class="mono" style="color:var(--warn)">'+money(p.sum)+'</span></div>'+
@@ -1495,7 +1497,7 @@ $("#openMenuBtn").addEventListener("click",async function(){
 /* ---------- 許願池 ---------- */
 var WMEAL={lunch:"午餐",dinner:"晚餐",drink:"飲料",other:"其他"};
 S.wish=null;S.wishFor="";var wishDelArm="",wishDelTimer=null,wishBusy=false;
-function wishMe(){var v=$("#wishName").value;return v===NEWNAME?$("#wishNameIn").value.trim():v;}
+function wishMe(){if(S.me&&S.me.nick)return S.me.nick;var v=$("#wishName").value;return v===NEWNAME?$("#wishNameIn").value.trim():v;}
 function renderWishNames(want){
   var names=nameList(),sel=$("#wishName"),cur=want!==undefined?want:(sel.value||store("pv_name")||"");
   sel.innerHTML='<option value="">請選擇姓名</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join("")+'<option value="'+NEWNAME+'">＋ 我不在名單裡</option>';
@@ -1515,7 +1517,9 @@ function wishCard(w,me){
   if(w.status==="opened")h+='<span class="pill rpt">已開單</span>';
   h+='</div>';
   if(w.note)h+='<div class="muted" style="font-size:13px;margin-top:2px">'+esc(w.note)+'</div>';
-  h+='<div style="font-size:13px;margin-top:4px">'+w.votes.length+' 人想要：'+w.votes.map(esc).join("、")+'</div>';
+  var others=w.votes.filter(function(v){return nameKey(v)!==nameKey(w.person);});
+  h+='<div style="font-size:13px;margin-top:4px"><b>'+esc(w.person)+'</b> 想要</div>';
+  h+='<div style="font-size:13px;margin-top:2px" class="muted">'+(others.length?'其他人也想要：'+others.map(esc).join("、")+'（共 '+w.votes.length+' 人）':'還沒有人附議')+'</div>';
   if(w.status!=="opened"){
     h+='<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">';
     if(!own)h+='<button type="button" class="'+(mine?"ghost":"primary")+'" data-act="wishVote" data-id="'+esc(w.id)+'">'+(mine?"取消我也要":"我也要 +1")+'</button>';
@@ -1607,7 +1611,7 @@ function refreshHome(){
 }
 /* ---------- 留言板 ---------- */
 var BCAT={status:"使用狀況",idea:"修改建議",other:"其他"},boardCat="status",boardDelArm="",boardDelTimer=null,boardBusy=false;S.board=null;
-function boardMe(){var v=$("#boardName").value;return v===NEWNAME?$("#boardNameIn").value.trim():v;}
+function boardMe(){if(S.me&&S.me.nick)return S.me.nick;var v=$("#boardName").value;return v===NEWNAME?$("#boardNameIn").value.trim():v;}
 function renderBoardNames(){
   var names=nameList(),sel=$("#boardName"),cur=sel.value||store("pv_name")||"";
   sel.innerHTML='<option value="">請選擇姓名</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join("")+'<option value="'+NEWNAME+'">＋ 我不在名單裡</option>';
@@ -1620,13 +1624,23 @@ async function loadBoard(){
   try{S.board=await call("getBoard");}catch(e){if(!S.board)msg($("#boardMsg"),dbError(e),"err");}
   renderBoard();
 }
+S.replyOpen={};
 function renderBoard(){
   var box=$("#boardList");if(!S.board){box.innerHTML="";return;}
-  var L=S.board.messages;
+  var L=S.board.messages,meK=S.me?nameKey(S.me.nick):"";
   box.innerHTML=L.length?L.map(function(m){
+    var mine=!!meK&&nameKey(m.person)===meK,reps=m.replies||[];
     var h='<div class="bmsg"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>'+esc(m.person)+'</strong><span class="pill">'+esc(BCAT[m.cat]||"")+'</span><span class="muted" style="font-size:12px">'+fmtMsgTime(m.at)+'</span></div><div class="btxt">'+esc(m.text)+'</div>';
-    if(m.reply)h+='<div class="breply"><b>管理員回覆</b><br>'+esc(m.reply)+'</div>';
-    if(S.admin)h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input type="text" class="bri" data-id="'+esc(m.id)+'" maxlength="200" placeholder="回覆…" value="'+esc(m.reply)+'" style="flex:1 1 140px;min-width:0"><button type="button" class="ghost" data-act="boardReply" data-id="'+esc(m.id)+'">回覆</button><button type="button" class="ghost danger" data-act="boardDel" data-id="'+esc(m.id)+'">'+(boardDelArm===m.id?"再按一次確認刪除":"刪除")+'</button></div>';
+    h+=reps.map(function(r){
+      var rm=!!meK&&nameKey(r.person)===meK,can=S.admin||rm,arm=boardDelArm==="r:"+r.id;
+      return '<div class="breply"><b>'+esc(r.person)+'</b> <span class="muted" style="font-size:12px">'+(r.at?fmtMsgTime(r.at):"")+'</span><br>'+esc(r.text)+(can?'<div style="margin-top:6px"><button type="button" class="ghost danger" data-act="boardDelReply" data-id="'+esc(r.id)+'" style="padding:3px 10px;font-size:12px">'+(arm?"再按一次確認刪除":"刪除回覆")+'</button></div>':"")+'</div>';
+    }).join("");
+    if(S.me){
+      h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="ghost" data-act="boardReplyOpen" data-id="'+esc(m.id)+'" style="padding:5px 12px">'+(S.replyOpen[m.id]?"收起":"回覆")+'</button>';
+      if(S.admin||mine)h+='<button type="button" class="ghost danger" data-act="boardDel" data-id="'+esc(m.id)+'" style="padding:5px 12px">'+(boardDelArm===m.id?"再按一次確認刪除":"刪除留言")+'</button>';
+      h+='</div>';
+      if(S.replyOpen[m.id])h+='<div style="display:flex;gap:6px;margin-top:8px"><input type="text" class="bri" data-id="'+esc(m.id)+'" maxlength="300" placeholder="寫下你的回覆…" style="flex:1 1 140px;min-width:0"><button type="button" class="primary" data-act="boardReplySend" data-id="'+esc(m.id)+'" style="padding:8px 14px">送出</button></div>';
+    }
     return h+'</div>';
   }).join(""):'<p class="muted" style="margin:0">還沒有留言，來當第一個吧！</p>';
 }
@@ -1643,15 +1657,19 @@ document.addEventListener("click",function(ev){var b=ev.target.closest("button")
 document.addEventListener("click",async function(ev){
   var b=ev.target.closest("button");if(!b)return;var act=b.dataset.act;if(!act||act.indexOf("board")!==0)return;var el=$("#boardMsg"),id=b.dataset.id;
   if(act==="boardCat"){boardCat=b.dataset.v;document.querySelectorAll("#boardCats button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});return;}
-  if(act==="boardReply"){
+  if(act==="boardReplyOpen"){S.replyOpen[id]=!S.replyOpen[id];renderBoard();if(S.replyOpen[id]){var i0=document.querySelector('.bri[data-id="'+id+'"]');if(i0)i0.focus();}return;}
+  if(act==="boardReplySend"){
     var inp=document.querySelector('.bri[data-id="'+id+'"]');if(!inp)return;
-    try{await call("replyMessage",S.pin,id,inp.value);msg(el,"");await loadBoard();}catch(e){msg(el,dbError(e),"err");}
+    if(!inp.value.trim()){msg(el,"請寫下回覆內容。","err");return;}
+    b.disabled=true;
+    try{await call("addReply",id,inp.value,location.href.split(/[?#]/)[0]+"#board");S.replyOpen[id]=false;msg(el,"");await loadBoard();}catch(e){b.disabled=false;msg(el,dbError(e),"err");}
     return;
   }
-  if(act==="boardDel"){
-    if(boardDelArm!==id){boardDelArm=id;clearTimeout(boardDelTimer);boardDelTimer=setTimeout(function(){boardDelArm="";renderBoard();},4000);renderBoard();return;}
+  if(act==="boardDel"||act==="boardDelReply"){
+    var armKey=act==="boardDelReply"?"r:"+id:id;
+    if(boardDelArm!==armKey){boardDelArm=armKey;clearTimeout(boardDelTimer);boardDelTimer=setTimeout(function(){boardDelArm="";renderBoard();},4000);renderBoard();return;}
     boardDelArm="";clearTimeout(boardDelTimer);
-    try{await call("deleteMessage",S.pin,id);await loadBoard();}catch(e){msg(el,dbError(e),"err");}
+    try{await call(act==="boardDelReply"?"deleteReply":"deleteMessage",id);await loadBoard();}catch(e){msg(el,dbError(e),"err");}
   }
 });
 
@@ -1692,6 +1710,7 @@ function fmtTime(ms){var d=new Date(ms),p=function(n){return n<10?"0"+n:""+n;};r
 function showBackup(i){
   var el=$("#backupInfo");
   if(!i)el.textContent="還沒有備份紀錄。第一次請到 Apps Script 執行一次 setupBackup（步驟見說明），或直接按下面「立即備份」。";
+  else if(i.d1)el.textContent="資料存放在 Cloudflare D1，內建「時光回溯」，可以還原到最近 30 天內任何一個時間點，不需要另外備份。";
   else if(i.error)el.textContent="最近一次自動備份失敗（"+fmtTime(i.time)+"）："+i.error;
   else el.textContent="最近一次備份：「"+i.name+"」（"+fmtTime(i.time)+"），資料夾內共 "+i.count+" 份。";
 }
@@ -1797,8 +1816,9 @@ function applyMe(me){
   $("#meBtn").hidden=!me;$("#bellBtn").hidden=!me;
   if(me){$("#meBtn").textContent=me.nick;$("#acWho").innerHTML="<b>"+esc(me.nick)+"</b>　工號 "+esc(me.code)+"　<span class=\"rolebadge"+(me.role==="owner"?" owner":"")+"\">"+esc(ROLE_TXT[me.role]||"")+"</span>";$("#whoNick").textContent=me.nick;}
   else $("#acctCard").hidden=true;
-  $("#nameField").hidden=!!me;$("#whoLine").hidden=!me;
+  $("#nameField").hidden=!!me;$("#boardNameField").hidden=!!me;$("#wishNameField").hidden=!!me;$("#whoLine").hidden=!me;
   $("#payField").hidden=plainUser();
+  if(S.board)renderBoard();if(S.wish&&typeof renderWishes==="function")renderWishes();
   bindPush();
 }
 function showLogin(){
