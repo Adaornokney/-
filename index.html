@@ -213,6 +213,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <button role="tab" data-tab="sum" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>彙整</button>
     <button role="tab" data-tab="hist" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 9h6"/></svg>記帳</button>
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
+    <button role="tab" data-tab="push" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>發通知</button>
   </nav>
   </div>
   <div id="scroller">
@@ -233,6 +234,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
         <button type="button" class="hmini" data-tab="sum" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>彙整</button>
         <button type="button" class="hmini" data-tab="hist" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 9h6"/></svg>記帳</button>
         <button type="button" class="hmini" data-tab="setup" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>菜單設定</button>
+        <button type="button" class="hmini" data-tab="push" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>發通知</button>
       </div>
     </div>
   </section>
@@ -345,6 +347,19 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <h2>文字版</h2>
       <textarea id="sumText" readonly style="min-height:160px;font-family:var(--mono);font-size:13px"></textarea>
       <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button id="copySum">複製</button><span id="copyMsg" class="msg"></span></div>
+    </div>
+  </section>
+
+  <section id="tab-push" class="wrap" style="gap:14px" hidden>
+    <div class="card">
+      <h2>發送通知</h2>
+      <p class="muted" style="margin:0 0 10px">會發給所有開啟通知的人。每天最多 10 則。</p>
+      <div class="field"><label for="pushTitle">標題</label><input id="pushTitle" type="text" maxlength="40" placeholder="例如：應用程式更新"></div>
+      <div class="field" style="margin-top:10px"><label for="pushBody">內容</label><textarea id="pushBody" maxlength="150" rows="3" placeholder="例如：新增許願池功能，快試試吧！"></textarea></div>
+      <div class="field" style="margin-top:10px"><label for="pushPage">大家點開後要到</label><select id="pushPage"><option value="">首頁</option><option value="#order">點餐</option><option value="#unpaid">未結清</option><option value="#pay">我要付款</option><option value="#wish">許願池</option><option value="#board">留言板</option><option value="#howto">開啟通知</option></select></div>
+      <div class="chips" id="pushWhen" role="group" aria-label="發送時間" style="margin-top:12px"><button type="button" data-act="pushWhen" data-v="now" aria-pressed="true">馬上發送</button><button type="button" data-act="pushWhen" data-v="later" aria-pressed="false">指定時間</button></div>
+      <div class="field" id="pushAtBox" style="margin-top:10px" hidden><label for="pushAt">發送時間（台灣時間）</label><input id="pushAt" type="datetime-local"></div>
+      <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button id="pushSend" class="primary">發送</button><span id="pushMsg" class="msg" role="status"></span></div>
     </div>
   </section>
 
@@ -540,7 +555,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.10-a";
+var APP_VERSION="2026.12.10-b";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1110,7 +1125,7 @@ var dateArm="";
 function showTab(t){
   if(t==="setup")resetSetupDate();
   S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="board")loadBoard();if(t==="home")refreshHome();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
-  ["home","order","unpaid","pay","wish","board","howto","sum","hist","setup"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
+  ["home","order","unpaid","pay","wish","board","howto","sum","hist","setup","push"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
 function msg(el,text,kind){el.textContent=text||"";el.className="msg"+(kind?" "+kind:"");}
@@ -1532,6 +1547,27 @@ document.addEventListener("click",async function(ev){
     boardDelArm="";clearTimeout(boardDelTimer);
     try{await call("deleteMessage",S.pin,id);await loadBoard();}catch(e){msg(el,dbError(e),"err");}
   }
+});
+
+/* ---------- 發送通知（管理員）---------- */
+var pushWhen="now",pushArm=false,pushArmTimer=null;
+function disarmPush(){pushArm=false;clearTimeout(pushArmTimer);var b=$("#pushSend");if(b)b.textContent="發送";}
+document.addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b||b.dataset.act!=="pushWhen")return;pushWhen=b.dataset.v;document.querySelectorAll("#pushWhen button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});$("#pushAtBox").hidden=pushWhen!=="later";if(pushWhen==="later"&&!$("#pushAt").value){var d=new Date();d.setHours(19,0,0,0);if(d.getTime()<Date.now()+120000)d.setDate(d.getDate()+1);$("#pushAt").value=d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes());}disarmPush();});
+["#pushTitle","#pushBody","#pushPage","#pushAt"].forEach(function(id){$(id).addEventListener("input",disarmPush);});
+$("#pushSend").addEventListener("click",async function(){
+  var el=$("#pushMsg"),title=$("#pushTitle").value.trim(),body=$("#pushBody").value.trim(),at=null;
+  if(!S.admin){msg(el,"需要管理員登入。","err");return;}
+  if(!title){msg(el,"請輸入標題。","err");return;}
+  if(!body){msg(el,"請輸入內容。","err");return;}
+  if(pushWhen==="later"){var v=$("#pushAt").value;at=v?new Date(v).getTime():NaN;if(!isFinite(at)){msg(el,"請選擇發送時間。","err");return;}if(at<Date.now()+60000){msg(el,"指定的時間要在 1 分鐘以後。","err");return;}}
+  if(!pushArm){pushArm=true;this.textContent="再按一次確認發送";msg(el,(at?"將在 "+new Date(at).getFullYear()+"/"+pad2(new Date(at).getMonth()+1)+"/"+pad2(new Date(at).getDate())+" "+pad2(new Date(at).getHours())+":"+pad2(new Date(at).getMinutes())+" ":"將馬上")+"發給所有人：「"+title+"」","");clearTimeout(pushArmTimer);pushArmTimer=setTimeout(function(){disarmPush();msg(el,"");},8000);return;}
+  disarmPush();var btn=this;btn.disabled=true;msg(el,"發送中…");
+  try{
+    var r=await call("sendAnnouncement",S.pin,title,body,location.href.split(/[?#]/)[0],$("#pushPage").value,at);
+    msg(el,r.scheduled?"已排程，"+new Date(r.at).getFullYear()+"/"+pad2(new Date(r.at).getMonth()+1)+"/"+pad2(new Date(r.at).getDate())+" "+pad2(new Date(r.at).getHours())+":"+pad2(new Date(r.at).getMinutes())+" 會發送。":"已發送"+(r.recipients?"，約 "+r.recipients+" 人收到。":"。"),"ok");
+    $("#pushTitle").value="";$("#pushBody").value="";
+  }catch(e){msg(el,dbError(e),"err");}
+  btn.disabled=false;
 });
 var delArm=null,delTimer=null;
 function disarmDel(){delArm=null;clearTimeout(delTimer);$("#delShopBtn").textContent="刪除這家店";}
