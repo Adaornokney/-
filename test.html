@@ -420,8 +420,8 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 
   <section id="tab-unpaid" class="wrap" style="gap:14px" hidden>
     <div class="card">
-      <h2>每個人的未結清金額</h2>
-      <p class="muted" style="margin:0 0 8px">已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。</p>
+      <h2 id="unTitle">每個人的未結清金額</h2>
+      <p id="unDesc" class="muted" style="margin:0 0 8px">已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。</p>
       <div id="unpaidBox"></div>
     </div>
   </section>
@@ -655,7 +655,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L3-cf";
+var APP_VERSION="2026.12.11-L5-cf";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1173,14 +1173,15 @@ function renderAll(){
   if(S.admin){renderSummary();renderHistory();}else if(S.viewer){renderHistory();}
 }
 function renderUnpaid(){
-  var box=$("#unpaidBox");
+  var box=$("#unpaidBox"),mineOnly=plainUser();
+  $("#unTitle").textContent=mineOnly?"我的未結清金額":"每個人的未結清金額";
+  $("#unDesc").textContent=mineOnly?"這裡只會顯示你自己的未結清餐費。管理者收到款項、標記已付款後會從這裡消失。點下面的合計可以展開明細。":"已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。";
   if(!S.unpaidLoaded){box.innerHTML='<p class="muted" style="margin:0">'+(S.tab==="unpaid"?"載入中…":"")+'</p>';return;}
   var people={},canon=canonMap(S.unpaid);
   S.unpaid.forEach(function(o){var k=nameKey(o.person),p=people[k]||(people[k]={n:canon[k]||o.person,sum:0,list:[]});p.sum+=o.total;p.list.push(o);});
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.sum-a.sum;});
-  if(!arr.length){box.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費。</p>';return;}
+  if(!arr.length){box.innerHTML='<p class="muted" style="margin:0">'+(mineOnly?'你目前沒有未結清的餐費 👍':'目前沒有人有未結清的餐費。')+'</p>';return;}
   var all=arr.reduce(function(a,p){return a+p.sum;},0);
-  $("#tab-unpaid h2").textContent=plainUser()?"我的未結清金額":"每個人的未結清金額";
   box.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>'+(plainUser()?'你的未結清合計':'全部未結清（'+arr.length+' 人）')+'</span><span class="mono">'+money(all)+'</span></div>'+
     arr.map(function(p){
       return '<details class="un" data-p="'+esc(p.n)+'"'+(S.openUn[p.n]?" open":"")+'><summary><span class="nm">'+esc(p.n)+(S.admin&&p.list.some(function(o){return o.reportedAt;})?'<span class="pill rpt">已回報付款</span>':"")+'</span><span class="mono" style="font-weight:700;color:var(--warn)">'+money(p.sum)+'</span></summary><div class="det">'+
@@ -1515,7 +1516,9 @@ function wishCard(w,me){
   if(w.status==="opened")h+='<span class="pill rpt">已開單</span>';
   h+='</div>';
   if(w.note)h+='<div class="muted" style="font-size:13px;margin-top:2px">'+esc(w.note)+'</div>';
-  h+='<div style="font-size:13px;margin-top:4px">'+w.votes.length+' 人想要：'+w.votes.map(esc).join("、")+'</div>';
+  var others=w.votes.filter(function(v){return nameKey(v)!==nameKey(w.person);});
+  h+='<div style="font-size:13px;margin-top:4px"><b>'+esc(w.person)+'</b> 想要</div>';
+  h+='<div style="font-size:13px;margin-top:2px" class="muted">'+(others.length?'其他人也想要：'+others.map(esc).join("、")+'（共 '+w.votes.length+' 人）':'還沒有人附議')+'</div>';
   if(w.status!=="opened"){
     h+='<div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">';
     if(!own)h+='<button type="button" class="'+(mine?"ghost":"primary")+'" data-act="wishVote" data-id="'+esc(w.id)+'">'+(mine?"取消我也要":"我也要 +1")+'</button>';
