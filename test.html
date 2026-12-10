@@ -1652,7 +1652,7 @@ function renderBulletins(){
   if(box){
     if(!items||!items.length){box.hidden=true;box.innerHTML="";}
     else{box.hidden=false;box.innerHTML='<button type="button" class="nbh" data-tab="notice"><span class="nbt"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6"/></svg>公佈欄</span><span class="nbm">全部 '+items.length+' 則 ›</span></button>'+
-      items.slice(0,2).map(function(it){return '<button type="button" class="nbi" data-tab="notice"><span class="nbd">'+bulDate(it.ts)+'</span><span class="nbx"><b>'+esc(it.title)+'</b>'+(bulNew(it)?'<em class="nbn">新</em>':'')+'<span class="nbs">'+esc(it.body.replace(/\s+/g," ").slice(0,60))+'</span></span></button>';}).join("");}
+      items.slice(0,2).map(function(it){return '<button type="button" class="nbi" data-tab="notice"><span class="nbd">'+bulDate(it.ts)+'</span><span class="nbx"><b>'+esc(it.title)+'</b>'+(bulNew(it)?'<em class="nbn">新</em>':'')+'<span class="nbs">'+esc((function(t){return t.length>60?t.slice(0,60)+"…":t;})(it.body.replace(/\s+/g," ")))+'</span></span></button>';}).join("");}
   }
   var nl=$("#noticeList");
   if(nl)nl.innerHTML=!items?'<div class="nbi static muted">載入中…</div>':!items.length?'<div class="nbi static muted">目前沒有公告。</div>':items.map(function(it){return '<div class="nbi static"><span class="nbd">'+bulDate(it.ts)+'</span><span class="nbx"><b>'+esc(it.title)+'</b>'+(bulNew(it)?'<em class="nbn">新</em>':'')+'<span class="nbfull">'+esc(it.body)+'</span><span class="nbs">'+esc(it.author||"管理員")+(it.edited?"・已編輯":"")+'</span></span></div>';}).join("");
