@@ -655,7 +655,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L5-cf";
+var APP_VERSION="2026.12.11-L6-cf";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1623,13 +1623,23 @@ async function loadBoard(){
   try{S.board=await call("getBoard");}catch(e){if(!S.board)msg($("#boardMsg"),dbError(e),"err");}
   renderBoard();
 }
+S.replyOpen={};
 function renderBoard(){
   var box=$("#boardList");if(!S.board){box.innerHTML="";return;}
-  var L=S.board.messages;
+  var L=S.board.messages,meK=S.me?nameKey(S.me.nick):"";
   box.innerHTML=L.length?L.map(function(m){
+    var mine=!!meK&&nameKey(m.person)===meK,reps=m.replies||[];
     var h='<div class="bmsg"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>'+esc(m.person)+'</strong><span class="pill">'+esc(BCAT[m.cat]||"")+'</span><span class="muted" style="font-size:12px">'+fmtMsgTime(m.at)+'</span></div><div class="btxt">'+esc(m.text)+'</div>';
-    if(m.reply)h+='<div class="breply"><b>管理員回覆</b><br>'+esc(m.reply)+'</div>';
-    if(S.admin)h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><input type="text" class="bri" data-id="'+esc(m.id)+'" maxlength="200" placeholder="回覆…" value="'+esc(m.reply)+'" style="flex:1 1 140px;min-width:0"><button type="button" class="ghost" data-act="boardReply" data-id="'+esc(m.id)+'">回覆</button><button type="button" class="ghost danger" data-act="boardDel" data-id="'+esc(m.id)+'">'+(boardDelArm===m.id?"再按一次確認刪除":"刪除")+'</button></div>';
+    h+=reps.map(function(r){
+      var rm=!!meK&&nameKey(r.person)===meK,can=S.admin||rm,arm=boardDelArm==="r:"+r.id;
+      return '<div class="breply"><b>'+esc(r.person)+'</b> <span class="muted" style="font-size:12px">'+(r.at?fmtMsgTime(r.at):"")+'</span><br>'+esc(r.text)+(can?'<div style="margin-top:6px"><button type="button" class="ghost danger" data-act="boardDelReply" data-id="'+esc(r.id)+'" style="padding:3px 10px;font-size:12px">'+(arm?"再按一次確認刪除":"刪除回覆")+'</button></div>':"")+'</div>';
+    }).join("");
+    if(S.me){
+      h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="ghost" data-act="boardReplyOpen" data-id="'+esc(m.id)+'" style="padding:5px 12px">'+(S.replyOpen[m.id]?"收起":"回覆")+'</button>';
+      if(S.admin||mine)h+='<button type="button" class="ghost danger" data-act="boardDel" data-id="'+esc(m.id)+'" style="padding:5px 12px">'+(boardDelArm===m.id?"再按一次確認刪除":"刪除留言")+'</button>';
+      h+='</div>';
+      if(S.replyOpen[m.id])h+='<div style="display:flex;gap:6px;margin-top:8px"><input type="text" class="bri" data-id="'+esc(m.id)+'" maxlength="300" placeholder="寫下你的回覆…" style="flex:1 1 140px;min-width:0"><button type="button" class="primary" data-act="boardReplySend" data-id="'+esc(m.id)+'" style="padding:8px 14px">送出</button></div>';
+    }
     return h+'</div>';
   }).join(""):'<p class="muted" style="margin:0">還沒有留言，來當第一個吧！</p>';
 }
@@ -1646,15 +1656,19 @@ document.addEventListener("click",function(ev){var b=ev.target.closest("button")
 document.addEventListener("click",async function(ev){
   var b=ev.target.closest("button");if(!b)return;var act=b.dataset.act;if(!act||act.indexOf("board")!==0)return;var el=$("#boardMsg"),id=b.dataset.id;
   if(act==="boardCat"){boardCat=b.dataset.v;document.querySelectorAll("#boardCats button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});return;}
-  if(act==="boardReply"){
+  if(act==="boardReplyOpen"){S.replyOpen[id]=!S.replyOpen[id];renderBoard();if(S.replyOpen[id]){var i0=document.querySelector('.bri[data-id="'+id+'"]');if(i0)i0.focus();}return;}
+  if(act==="boardReplySend"){
     var inp=document.querySelector('.bri[data-id="'+id+'"]');if(!inp)return;
-    try{await call("replyMessage",S.pin,id,inp.value);msg(el,"");await loadBoard();}catch(e){msg(el,dbError(e),"err");}
+    if(!inp.value.trim()){msg(el,"請寫下回覆內容。","err");return;}
+    b.disabled=true;
+    try{await call("addReply",id,inp.value,location.href.split(/[?#]/)[0]+"#board");S.replyOpen[id]=false;msg(el,"");await loadBoard();}catch(e){b.disabled=false;msg(el,dbError(e),"err");}
     return;
   }
-  if(act==="boardDel"){
-    if(boardDelArm!==id){boardDelArm=id;clearTimeout(boardDelTimer);boardDelTimer=setTimeout(function(){boardDelArm="";renderBoard();},4000);renderBoard();return;}
+  if(act==="boardDel"||act==="boardDelReply"){
+    var armKey=act==="boardDelReply"?"r:"+id:id;
+    if(boardDelArm!==armKey){boardDelArm=armKey;clearTimeout(boardDelTimer);boardDelTimer=setTimeout(function(){boardDelArm="";renderBoard();},4000);renderBoard();return;}
     boardDelArm="";clearTimeout(boardDelTimer);
-    try{await call("deleteMessage",S.pin,id);await loadBoard();}catch(e){msg(el,dbError(e),"err");}
+    try{await call(act==="boardDelReply"?"deleteReply":"deleteMessage",id);await loadBoard();}catch(e){msg(el,dbError(e),"err");}
   }
 });
 
@@ -1695,6 +1709,7 @@ function fmtTime(ms){var d=new Date(ms),p=function(n){return n<10?"0"+n:""+n;};r
 function showBackup(i){
   var el=$("#backupInfo");
   if(!i)el.textContent="還沒有備份紀錄。第一次請到 Apps Script 執行一次 setupBackup（步驟見說明），或直接按下面「立即備份」。";
+  else if(i.d1)el.textContent="資料存放在 Cloudflare D1，內建「時光回溯」，可以還原到最近 30 天內任何一個時間點，不需要另外備份。";
   else if(i.error)el.textContent="最近一次自動備份失敗（"+fmtTime(i.time)+"）："+i.error;
   else el.textContent="最近一次備份：「"+i.name+"」（"+fmtTime(i.time)+"），資料夾內共 "+i.count+" 份。";
 }
@@ -1802,6 +1817,7 @@ function applyMe(me){
   else $("#acctCard").hidden=true;
   $("#nameField").hidden=!!me;$("#boardNameField").hidden=!!me;$("#wishNameField").hidden=!!me;$("#whoLine").hidden=!me;
   $("#payField").hidden=plainUser();
+  if(S.board)renderBoard();if(S.wish&&typeof renderWishes==="function")renderWishes();
   bindPush();
 }
 function showLogin(){
