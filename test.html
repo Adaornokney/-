@@ -441,7 +441,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <a class="paybtn" href="https://line.me/ti/p/8dpejD7aU3" target="_blank" rel="noopener">點我聯絡付款（開啟 LINE）</a>
       <p class="muted" style="margin:10px 0 6px">也可以使用玉山付款：</p>
       <div class="line" style="align-items:center"><span style="min-width:0">玉山銀行（808）<br><b class="mono" id="acctNo">1126979138035</b></span><button class="ghost" id="copyAcct" style="flex-shrink:0">複製帳號</button></div>
-      <p style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:16px;font-weight:700;line-height:1.5">轉帳後請在 LINE 告知管理者，核對後會標記已結清。</p>
+      <div id="payRepBox" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -1227,11 +1227,11 @@ function payRepHtml(p){
   var rep=p.list.filter(function(o){return o.reportedAt>0;}),last=rep.reduce(function(a,o){return Math.max(a,o.reportedAt);},0),all=rep.length===p.list.length;
   var h='<div id="payRep">';
   if(rep.length)h+='<div class="repbox">✅ 已回報給管理者（'+hm(last)+'）'+(all?"。管理者核對收到款項後，會幫你結清。":"。之後新增的餐費還沒有回報。")+'</div>';
-  if(!all)h+='<p class="muted" style="margin:12px 0 8px">轉帳或 LINE Pay 付款後，按下面的按鈕通知管理者來核對。</p><button type="button" class="primary" data-act="reportpaid" data-name="'+esc(p.n)+'" data-amt="'+p.sum+'" style="padding:10px 16px">'+(rep.length?'再次回報':'我已付款')+' '+money(p.sum)+'</button>';
+  if(!all)h+='<p class="muted" style="margin:12px 0 8px">付款完成後，按下面的按鈕通知管理者來核對。</p><button type="button" class="primary" data-act="reportpaid" data-name="'+esc(p.n)+'" data-amt="'+p.sum+'" style="padding:10px 16px">'+(rep.length?'再次回報':'我已付款')+' '+money(p.sum)+'</button>';
   return h+'<span id="payRepMsg" class="msg" role="status"></span></div>';
 }
 function renderPay(){
-  var sel=$("#paySel"),body=$("#payBody");
+  var sel=$("#paySel"),body=$("#payBody");$("#payRepBox").innerHTML="";
   if(!S.unpaidLoaded){body.innerHTML='<p class="muted" style="margin:0">載入中…</p>';return;}
   var arr=payPeople(),cur=sel.value||"";
   if(plainUser())cur=S.me.nick;
@@ -1244,7 +1244,8 @@ function renderPay(){
   if(!arr.length){body.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費，不需要付款。</p>';return;}
   if(!p){body.innerHTML='<p class="muted" style="margin:0">請先選擇你的姓名，找不到的話代表你沒有未結清的餐費。</p>';return;}
   body.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>應付金額</span><span class="mono" style="color:var(--warn)">'+money(p.sum)+'</span></div>'+
-    p.list.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span class="mono" style="flex-shrink:0">'+money(o.total)+'</span></div>';}).join("")+payRepHtml(p);
+    p.list.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span class="mono" style="flex-shrink:0">'+money(o.total)+'</span></div>';}).join("");
+  $("#payRepBox").innerHTML=payRepHtml(p);
 }
 async function loadUnpaid(){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}renderUnpaid();renderPay();renderNames();}
 $("#paySel").addEventListener("change",function(){if(this.value)store("pv_name",this.value);renderPay();});
