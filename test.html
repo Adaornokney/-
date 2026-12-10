@@ -302,12 +302,14 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <button role="tab" data-tab="unpaid" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></svg>未結清</button>
     <button role="tab" data-tab="pay" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>付款</button>
     <button role="tab" data-tab="wish" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>許願池</button>
+    <button role="tab" data-tab="notice" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6"/></svg>公佈欄</button>
     <button role="tab" data-tab="board" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg>留言板</button>
     <button role="tab" data-tab="howto" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg>通知</button>
     <button role="tab" data-tab="sum" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>彙整</button>
     <button role="tab" data-tab="hist" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 9h6"/></svg>記帳</button>
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
     <button role="tab" data-tab="acct" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14.3c2 .7 3 2.8 3 5.7"/></svg>帳號</button>
+    <button role="tab" data-tab="nmgr" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6"/></svg>公告管理</button>
     <button role="tab" data-tab="push" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>發通知</button>
   </nav>
   </div>
@@ -682,7 +684,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L8-cf";
+var APP_VERSION="2026.12.11-L8-cf";var SHOW_VER="v2.0.1";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -741,7 +743,7 @@ function startEdit(id){
   msg($("#submitMsg"),skipped?"有 "+skipped+" 個品項已不在菜單裡，已略過。":"","err");
   $("#orderCard").scrollIntoView({behavior:"smooth",block:"center"});
 }
-function renderVer(){$("#verTag").textContent="版本　網頁 "+APP_VERSION+"　後端 "+(S.ver||"舊版或尚未連線");}
+function renderVer(){$("#verTag").textContent=S.admin?SHOW_VER+"　（網頁 "+APP_VERSION+"　後端 "+(S.ver||"舊版或尚未連線")+"）":SHOW_VER;}
 function noOpen(){var m=curMenu();return !S.admin&&S.loaded&&(!m||m.closed);}
 function renderTop(){
   var sel=$("#menuSel");
@@ -1906,7 +1908,7 @@ var ROLE_TXT={owner:"主管理員",host:"開團者",viewer:"唯讀管理員",use
 function plainUser(){return !!S.me&&!S.admin&&!S.viewer;}
 function applyMe(me){
   S.me=me||null;S.admin=!!me&&me.role==="owner";S.viewer=!!me&&me.role==="viewer";S.pin=S.token;
-  setAdminTabs(S.admin,S.viewer);
+  setAdminTabs(S.admin,S.viewer);renderVer();
   $("#meBtn").hidden=!me;$("#bellBtn").hidden=!me;
   if(me){$("#meBtn").textContent=me.nick;$("#acWho").innerHTML="<b>"+esc(me.nick)+"</b>　工號 "+esc(me.code)+"　<span class=\"rolebadge"+(me.role==="owner"?" owner":"")+"\">"+esc(ROLE_TXT[me.role]||"")+"</span>";$("#whoNick").textContent=me.nick;}
   else $("#acctCard").hidden=true;
