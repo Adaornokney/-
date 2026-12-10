@@ -860,7 +860,7 @@ function cartRows(){
 function renderCart(){
   var rows=cartRows(),total=rows.reduce(function(a,r){return a+r.p*r.q;},0),cnt=rows.reduce(function(a,r){return a+r.q;},0);
   $("#cartLines").innerHTML=rows.length?rows.map(function(r){return '<div class="line"><span>'+esc(r.n)+' × '+r.q+'</span><span class="mono">'+money(r.p*r.q)+'</span></div>';}).join("")+'<div class="line total"><span>合計</span><span class="mono">'+money(total)+'</span></div>':'<p class="muted" style="margin:0">還沒選餐點。</p>';
-  var bar=$("#bar");bar.hidden=!rows.length;$("#barCount").textContent="已選 "+cnt+" 份";$("#barTotal").textContent=money(total);
+  var bar=$("#bar");$("#barGo").textContent=S.me?"前往送出":"填姓名並送出";bar.hidden=!rows.length;$("#barCount").textContent="已選 "+cnt+" 份";$("#barTotal").textContent=money(total);
   var m=curMenu();$("#submitBtn").disabled=!rows.length||!m||(m.closed&&!S.editId);
 }
 
@@ -1397,7 +1397,7 @@ document.addEventListener("input",function(ev){
 $("#q").addEventListener("input",renderMenu);
 $("#menuSel").addEventListener("change",function(e){selectMenu(e.target.value);renderAll();});
 $("#nameSel").addEventListener("change",function(){var v=this.value;setNameMode();if(v===NEWNAME)$("#nameIn").focus();else if(v)store("pv_name",v);});
-$("#barGo").addEventListener("click",function(){$("#orderCard").scrollIntoView({behavior:"smooth",block:"center"});$("#nameSel").focus();});
+$("#barGo").addEventListener("click",function(){$("#orderCard").scrollIntoView({behavior:"smooth",block:"center"});if(!S.me)$("#nameSel").focus();});
 $("#monthSel").addEventListener("change",renderHistory);
 
 $("#editCancel").addEventListener("click",function(){resetEdit();msg($("#submitMsg"),"");renderMenu();renderCart();});
