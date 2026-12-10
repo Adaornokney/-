@@ -46,7 +46,7 @@ h2{font-size:15px;margin:0 0 8px;font-weight:700}
 .rptline{margin-top:8px;font-weight:700;color:#1D6B3B;line-height:1.6}
 .repbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:#E3F4EA;color:#1D6B3B;line-height:1.6}
 .pill.closed{background:var(--warn-soft);color:var(--warn)}
-select,input[type=text],input[type=date],input[type=search],input[type=number],textarea{
+select,input[type=text],input[type=password],input[type=date],input[type=search],input[type=number],textarea{
   font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0;width:100%}
 textarea{min-height:120px;resize:vertical}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;min-height:42px;text-align:left;line-height:1.3}
@@ -176,30 +176,118 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .seg button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;padding:9px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 .seg button .sg1{font-size:16px;font-weight:700}.seg button .sg2{font-size:12.5px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* ---- 登入、小鈴鐺、帳號管理 ---- */
+#loginView{position:fixed;inset:0;z-index:200;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+#loginView .lgbox{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#loginView .lgbrand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;margin:8px 0 2px}
+.lgtabs{display:flex;gap:6px;background:var(--accent-soft);border-radius:12px;padding:4px}
+.lgtabs button{flex:1 1 0;border:0;background:transparent;border-radius:9px;padding:9px 6px;font:inherit;font-weight:500;color:var(--accent)}
+.lgtabs button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,32,46,.15)}
+.lgtabs .cnt{display:inline-block;min-width:18px;margin-left:4px;padding:0 6px;border-radius:99px;background:var(--bad);color:#fff;font-size:12px;line-height:18px}
+#loginView input[type=text],#loginView input[type=password],#loginView input[type=tel]{width:100%}
+#loginView .hint{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
+.bell{position:relative;padding:6px 9px;display:inline-flex;align-items:center}
+.bell svg{width:20px;height:20px}
+.bell .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
+#bellPanel{position:fixed;inset:0;z-index:150;background:rgba(20,32,46,.35);display:flex;justify-content:center;align-items:flex-start;padding:calc(60px + env(safe-area-inset-top,0px)) 12px 12px}
+#bellPanel .bpbox{background:var(--card);border-radius:14px;width:100%;max-width:440px;max-height:calc(100vh - 90px);overflow-y:auto;padding:12px 14px;box-shadow:0 10px 30px rgba(20,32,46,.25)}
+.bpitem{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;font:inherit;color:var(--ink)}
+.bpitem:last-child{border-bottom:0}
+.bpitem .t{font-weight:700;display:flex;gap:6px;align-items:center}
+.bpitem .t .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);flex:none}
+.bpitem .b{font-size:14px;color:var(--ink);margin-top:2px;overflow-wrap:anywhere}
+.bpitem .w{font-size:12px;color:var(--muted);margin-top:2px}
+.apc{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--card)}
+.apc .nm{font-weight:700;font-size:17px}
+.apc .sub{font-size:13px;color:var(--muted)}
+.apc select{width:100%;margin-top:4px}
+.rolebadge{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500;margin-left:6px;white-space:nowrap}
+.rolebadge.owner{background:var(--warn-soft);color:var(--warn)}
+.rolebadge.off{background:#eee;color:var(--muted)}
+.acrow summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;padding:6px 0}
+.acact{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.acact button{padding:6px 12px}
+.tempbox{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-weight:700;line-height:1.6}
+.hbadge{position:absolute;top:6px;right:10px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
+.hmini{position:relative}
 </style>
 <script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
 <body>
+<div id="loginView" hidden>
+  <div class="lgbox">
+    <div class="lgbrand"><img src="header-logo.png?v=1" alt="我訂" height="36">訂餐系統</div>
+    <div id="lgMain" class="card">
+      <div class="lgtabs" role="tablist"><button type="button" id="lgTabIn" aria-pressed="true">登入</button><button type="button" id="lgTabReg" aria-pressed="false">註冊</button></div>
+      <div id="lgPaneIn" style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
+        <div class="field"><label for="lgCode">工號</label><input id="lgCode" type="text" maxlength="4" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
+        <div class="field"><label for="lgPin">PIN（4～8 位數字）</label><input id="lgPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div>
+        <button id="lgGo" class="primary" type="button">登入</button>
+        <span id="lgMsg" class="msg" role="status"></span>
+        <p class="hint">登入後，這支手機會自動記住你，之後打開就直接進來，不用再輸入。<br>iPhone 請在「加到主畫面」的圖示裡登入（用 Safari 開的和主畫面圖示的登入狀態是分開的）。</p>
+      </div>
+      <div id="lgPaneReg" style="margin-top:14px;display:flex;flex-direction:column;gap:12px" hidden>
+        <div class="field"><label for="rgCode">工號</label><input id="rgCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
+        <div class="field"><label for="rgNick">暱稱</label><input id="rgNick" type="text" maxlength="12" autocomplete="off" placeholder="之後點餐、結帳都會顯示這個名字"></div>
+        <div class="field"><label for="rgPin">自訂 PIN（4～8 位數字）</label><input id="rgPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+        <div class="field"><label for="rgPin2">再輸入一次 PIN</label><input id="rgPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+        <button id="rgGo" class="primary" type="button">送出申請</button>
+        <span id="rgMsg" class="msg" role="status"></span>
+        <p class="hint">送出後要等管理員核准，核准後就能用「工號＋PIN」登入。</p>
+      </div>
+    </div>
+    <div id="lgPending" class="card" hidden>
+      <h2 style="margin:0 0 6px">已送出申請 ✅</h2>
+      <p style="margin:0 0 12px;line-height:1.7">管理員核准後，你就可以用工號和 PIN 登入了。核准後再回到這裡登入即可。</p>
+      <button id="lgBack" class="primary" type="button">回到登入</button>
+    </div>
+    <div id="lgForce" class="card" hidden>
+      <h2 style="margin:0 0 6px">請設定你自己的 PIN</h2>
+      <p class="hint" style="margin-bottom:10px">你剛剛用的是臨時 PIN，為了安全請現在改成自己的（4～8 位數字）。</p>
+      <div class="field" id="fcOldBox" style="margin-bottom:10px" hidden><label for="fcOld">臨時 PIN（管理員給你的）</label><input id="fcOld" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div>
+      <div class="field"><label for="fcNew">新的 PIN</label><input id="fcNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+      <div class="field" style="margin-top:10px"><label for="fcNew2">再輸入一次</label><input id="fcNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+      <button id="fcGo" class="primary" type="button" style="margin-top:12px">儲存並進入</button>
+      <span id="fcMsg" class="msg" role="status"></span>
+    </div>
+  </div>
+</div>
+<div id="bellPanel" hidden>
+  <div class="bpbox">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>通知</b><button id="bellClose" class="ghost" type="button" style="padding:3px 12px">關閉</button></div>
+    <div id="bellList"></div>
+  </div>
+</div>
 <div class="wrap" id="app">
   <div class="sticky">
   <div class="top">
     <h1 class="brand"><img src="header-logo.png?v=1" alt="我訂" height="34">訂餐系統</h1>
-    <span style="display:flex;gap:8px;align-items:center"><span id="pill" class="pill" hidden></span><button id="adminBtn" class="ghost">管理員</button><button id="logoutBtn" class="ghost" hidden>登出管理員</button></span>
+    <span style="display:flex;gap:8px;align-items:center"><span id="pill" class="pill" hidden></span><button id="bellBtn" class="ghost bell" type="button" aria-label="通知" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7.5 2 7.5H4S6 15 6 9zM10 20a2 2 0 0 0 4 0"/></svg><span id="bellBadge" class="badge" hidden></span></button><button id="meBtn" class="ghost" type="button" hidden style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button></span>
   </div>
-  <div id="pinCard" class="card" hidden>
-    <div class="row" style="align-items:flex-end">
-      <div class="field"><label for="pinIn">管理密碼</label><input id="pinIn" type="password" autocomplete="current-password"></div>
-      <button id="pinGo" class="primary" style="flex:0 0 auto">登入</button>
+  <div id="acctCard" class="card" hidden>
+    <div id="acWho" style="margin-bottom:10px"></div>
+    <div class="row">
+      <div class="field" style="flex:1 1 110px"><label for="cpOld">目前的 PIN</label><input id="cpOld" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div>
+      <div class="field" style="flex:1 1 110px"><label for="cpNew">新的 PIN</label><input id="cpNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+      <div class="field" style="flex:1 1 110px"><label for="cpNew2">再輸入一次</label><input id="cpNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
     </div>
-    <span id="pinMsg" class="msg err"></span>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="cpGo" class="primary" type="button">變更 PIN</button><button id="logoutBtn" class="ghost" type="button">登出</button></div>
+    <span id="cpMsg" class="msg" role="status"></span>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">變更 PIN 後，其他裝置會被登出。暱稱要改請聯絡管理員。</p>
   </div>
   <div id="banner" class="banner" hidden></div>
   <div id="menuInfo">
   <div id="menuSeg" class="seg" hidden></div>
   <div id="menuTitle"></div>
-  <div class="metarow"><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
+  <div class="metarow"><div id="hostLine" class="deadline" hidden></div><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
   <div id="extendRow" class="extrow" hidden><div class="extline"><span class="muted">延長截止</span><button type="button" class="ghost" data-act="extend" data-m="5">+5分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button></div><span id="extMsg" class="msg" role="status"></span></div>
   <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><button type="button" class="ghost" data-act="pushsend" id="pushSendBtn" hidden>🔔 推播通知</button><span id="shareMsg" class="msg" role="status"></span></div>
+  <div id="arriveRow" class="sharerow" hidden><button type="button" class="ghost" id="arriveBtn">🍱 餐點到了</button></div>
+  <div id="arriveBox" class="card" hidden>
+    <div class="field"><label for="arriveTxt">通知內容（可以修改）</label><input id="arriveTxt" type="text" maxlength="100"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="primary" id="arriveGo">確認通知</button><button type="button" class="ghost" id="arriveCancel">取消</button></div>
+    <span id="arriveMsg" class="msg" role="status"></span>
+  </div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
   </div>
   <nav id="tabs" class="tabs" role="tablist" hidden>
@@ -213,6 +301,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <button role="tab" data-tab="sum" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>彙整</button>
     <button role="tab" data-tab="hist" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 9h6"/></svg>記帳</button>
     <button role="tab" data-tab="setup" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
+    <button role="tab" data-tab="acct" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14.3c2 .7 3 2.8 3 5.7"/></svg>帳號</button>
     <button role="tab" data-tab="push" data-admin="1" hidden aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>發通知</button>
   </nav>
   </div>
@@ -234,6 +323,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
         <button type="button" class="hmini" data-tab="sum" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>彙整</button>
         <button type="button" class="hmini" data-tab="hist" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 9h6"/></svg>記帳</button>
         <button type="button" class="hmini" data-tab="setup" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>菜單設定</button>
+        <button type="button" class="hmini" data-tab="acct" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.5M18 14.3c2 .7 3 2.8 3 5.7"/></svg>帳號<span id="acctBadge" class="hbadge" hidden></span></button>
         <button type="button" class="hmini" data-tab="push" data-admin="1" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>發通知</button>
       </div>
     </div>
@@ -254,8 +344,9 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
         <div class="field"><label for="sugarSel">甜度（必選）</label><select id="sugarSel"></select></div>
         <div class="field"><label for="iceSel">冰量（必選）</label><select id="iceSel"></select></div>
       </div>
+      <div id="whoLine" class="muted" style="margin-top:10px" hidden>訂餐人：<b id="whoNick" style="color:var(--ink)"></b></div>
       <div class="row" style="margin-top:10px">
-        <div class="field"><label for="nameSel">姓名（必填，可下拉選擇常用名單）</label><select id="nameSel"><option value="">請選擇姓名</option></select><input id="nameIn" type="text" autocomplete="off" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
+        <div class="field" id="nameField"><label for="nameSel">姓名（必填，可下拉選擇常用名單）</label><select id="nameSel"><option value="">請選擇姓名</option></select><input id="nameIn" type="text" autocomplete="off" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
         <div class="field"><label for="noteIn">備註（飯量、辣度、不要香菜…）</label><input id="noteIn" type="text" maxlength="60"></div>
       </div>
       <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
@@ -315,7 +406,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <section id="tab-pay" class="wrap" style="gap:14px" hidden>
     <div class="card">
       <h2>我要付款</h2>
-      <div class="field"><label for="paySel">選擇你的姓名</label><select id="paySel"></select></div>
+      <div class="field" id="payField"><label for="paySel">選擇你的姓名</label><select id="paySel"></select></div>
       <div id="payBody" style="margin-top:12px"></div>
     </div>
     <div class="card">
@@ -332,6 +423,15 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <h2>每個人的未結清金額</h2>
       <p class="muted" style="margin:0 0 8px">已付款的訂單由管理者標記後會從這裡消失。點姓名可以展開明細。</p>
       <div id="unpaidBox"></div>
+    </div>
+  </section>
+
+  <section id="tab-acct" class="wrap" style="gap:14px" hidden>
+    <div class="card">
+      <div class="lgtabs"><button type="button" id="acTabP" aria-pressed="true">待核准<span id="acPcnt" class="cnt" hidden></span></button><button type="button" id="acTabA" aria-pressed="false">已註冊</button></div>
+      <div id="acPending"></div>
+      <div id="acActive" hidden style="margin-top:12px"><input type="search" id="acSearch" placeholder="搜尋暱稱或工號" autocomplete="off" style="width:100%"><div id="acList" style="margin-top:8px"></div></div>
+      <span id="acMsg" class="msg" role="status"></span>
     </div>
   </section>
 
@@ -555,16 +655,24 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.10-b";
+var APP_VERSION="2026.12.11-L1";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
   if(window.google&&google.script&&google.script.run){
     return new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn].apply(null,args);});
   }
-  return fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args})})
+  var sentTok=S.token||"";
+  return fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:args,t:sentTok})})
     .then(function(r){return r.json();})
-    .then(function(j){if(!j.ok)throw new Error(j.error||"發生錯誤");return j.data;});
+    .then(function(j){
+      if(j.nt)setToken(j.nt);
+      if(!j.ok){
+        if(j.error==="NEED_LOGIN"){if(sentTok===(S.token||""))onNeedLogin();throw new Error("請先登入");}
+        if(j.error==="MUST_CHANGE_PIN"){showForce();throw new Error("請先設定你自己的 PIN");}
+        throw new Error(j.error||"發生錯誤");
+      }
+      return j.data;});
 }
 function errText(e){return String(e&&e.message?e.message:e).replace(/^(Error|Exception):\s*/,"");}
 
@@ -617,7 +725,7 @@ function renderTop(){
   }
   var m=curMenu(),pill=$("#pill");$("#menuField").hidden=!S.admin;$("#menuTitle").textContent=(!S.admin&&m&&!noOpen()&&openMenus().length<2)?menuLabel(m):"";
   if(m&&!noOpen()){pill.hidden=false;pill.textContent=m.closed?"已截止":"收單中";pill.className="pill"+(m.closed?" closed":"");}else pill.hidden=true;
-  renderSeg();renderPlat();renderDeadline();renderShare();
+  renderSeg();renderPlat();renderDeadline();renderShare();renderHost();renderArrive();
 }
 var HMFMT=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",hour12:false});
 function shareText(m){
@@ -662,11 +770,6 @@ function pushState(){
   var adm=S.admin?(on?(PUSH.bound?"同事回報付款時，這支手機也會通知你。":""):"（你是管理者：開啟後，同事回報付款時也會通知這支手機。）"):"";
   return on?{k:"on",t:"已開啟 ✅ 有人開單時，這支手機會收到通知。"+adm}:{k:"can",t:"還沒開啟。開啟後，有人開單時這支手機會收到通知。"+adm};
 }
-function bindAdminPush(){
-  if(!S.admin||!S.pin||!PUSH.ready||PUSH.bound||PUSH.binding)return;
-  PUSH.binding=true;
-  call("getAdminPushId",S.pin).then(function(id){return PUSH.os.login(id);}).then(function(){PUSH.bound=true;renderPush();}).catch(function(){}).then(function(){PUSH.binding=false;});
-}
 function renderPush(){
   var st=pushState(),card=$("#pushCard");
   card.hidden=st.k==="off";
@@ -679,7 +782,7 @@ function renderPush(){
   $("#pushNudge").hidden=!(st.k==="can"&&!skip&&S.loaded&&!S.admin);
   $("#notifyLbl").hidden=!(S.pushAppId&&S.admin);
   var sb=$("#pushSendBtn");if(sb)sb.hidden=!(S.pushAppId&&S.admin);
-  bindAdminPush();
+  bindPush();
 }
 function renderShare(){
   var m=curMenu(),row=$("#shareRow");$("#extendRow").hidden=!(S.admin&&m);
@@ -746,7 +849,7 @@ function nameList(){
   var m=canonMap(S.orders.concat(S.unpaid,S.hist));
   return Object.keys(m).map(function(k){return m[k];}).filter(Boolean).sort();
 }
-function getName(){var v=$("#nameSel").value;return v===NEWNAME?$("#nameIn").value.trim():v;}
+function getName(){if(S.me)return S.me.nick;var v=$("#nameSel").value;return v===NEWNAME?$("#nameIn").value.trim():v;}
 function setNameMode(){$("#nameIn").hidden=$("#nameSel").value!==NEWNAME;}
 function renderNames(want){
   var names=nameList(),sel=$("#nameSel"),sig=names.join("|");
@@ -770,7 +873,7 @@ async function loadRoster(){try{S.roster=await call("getRoster");S.rosterLoaded=
 function itemsText(items){return items.map(function(i){return i.n+" ×"+i.q;}).join("、");}
 function ordLine(o){return itemsText(o.items)+(o.opt?"｜"+o.opt:"");}
 function menuClosed(key){var m=S.menus.filter(function(x){return x.key===key;})[0];return !!(m&&m.closed);}
-function canDelete(o){return S.admin||(!!S.mine[o.id]&&!menuClosed(o.menuKey));}
+function canDelete(o){return S.admin||((!!S.mine[o.id]||isMine(o))&&!menuClosed(o.menuKey));}
 function renderRecent(){
   var card=$("#recentCard");if(!card)return;
   var m=null,list=[];
@@ -1077,7 +1180,8 @@ function renderUnpaid(){
   var arr=Object.keys(people).map(function(k){return people[k];}).sort(function(a,b){return b.sum-a.sum;});
   if(!arr.length){box.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費。</p>';return;}
   var all=arr.reduce(function(a,p){return a+p.sum;},0);
-  box.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>全部未結清（'+arr.length+' 人）</span><span class="mono">'+money(all)+'</span></div>'+
+  $("#tab-unpaid h2").textContent=plainUser()?"我的未結清金額":"每個人的未結清金額";
+  box.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>'+(plainUser()?'你的未結清合計':'全部未結清（'+arr.length+' 人）')+'</span><span class="mono">'+money(all)+'</span></div>'+
     arr.map(function(p){
       return '<details class="un" data-p="'+esc(p.n)+'"'+(S.openUn[p.n]?" open":"")+'><summary><span class="nm">'+esc(p.n)+(S.admin&&p.list.some(function(o){return o.reportedAt;})?'<span class="pill rpt">已回報付款</span>':"")+'</span><span class="mono" style="font-weight:700;color:var(--warn)">'+money(p.sum)+'</span></summary><div class="det">'+
         p.list.map(function(o){return '<div class="line"><span style="min-width:0;overflow-wrap:anywhere">'+esc(dayLabel(o.date))+' '+esc(MEAL[o.meal]||"")+(o.shop?' · '+esc(o.shop):"")+'<br><span class="muted">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':"")+'</span></span><span class="mono" style="flex-shrink:0">'+money(o.total)+'</span></div>';}).join("")+'</div></details>';
@@ -1100,8 +1204,10 @@ function renderPay(){
   var sel=$("#paySel"),body=$("#payBody");
   if(!S.unpaidLoaded){body.innerHTML='<p class="muted" style="margin:0">載入中…</p>';return;}
   var arr=payPeople(),cur=sel.value||"";
+  if(plainUser())cur=S.me.nick;
   if(!cur){var m=store("pv_name")||"";var hit=arr.filter(function(p){return nameKey(p.n)===nameKey(m);})[0];if(hit)cur=hit.n;}
   sel.innerHTML='<option value="">請選擇姓名</option>'+arr.map(function(p){return '<option value="'+esc(p.n)+'">'+esc(p.n)+'</option>';}).join("");
+  if(plainUser()){var mine=arr.filter(function(x){return nameKey(x.n)===nameKey(S.me.nick);})[0];cur=mine?mine.n:"";}
   sel.value=cur;if(sel.value!==cur)sel.value="";
   var p=arr.filter(function(x){return x.n===sel.value;})[0];
   if(!arr.length){body.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費，不需要付款。</p>';return;}
@@ -1124,8 +1230,8 @@ function resetSetupDate(){var d=$("#setDate");if(d&&d.value!==todayStr()){d.valu
 var dateArm="";
 function showTab(t){
   if(t==="setup")resetSetupDate();
-  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="board")loadBoard();if(t==="home")refreshHome();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
-  ["home","order","unpaid","pay","wish","board","howto","sum","hist","setup","push"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
+  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="board")loadBoard();if(t==="home")refreshHome();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="acct"&&S.admin)loadAccounts();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
+  ["home","order","unpaid","pay","wish","board","howto","sum","hist","setup","push","acct"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
 function msg(el,text,kind){el.textContent=text||"";el.className="msg"+(kind?" "+kind:"");}
@@ -1582,14 +1688,6 @@ $("#openBtn").addEventListener("click",async function(){
   var m=curMenu();if(!m)return;
   try{await call("setActive",S.pin,m.key);S.picked=false;await refresh();}catch(e){msg($("#copyMsg"),dbError(e),"err");}
 });
-$("#logoutBtn").addEventListener("click",function(){
-  try{if(PUSH.os&&PUSH.bound)PUSH.os.logout();}catch(e){}PUSH.bound=false;
-  S.admin=false;S.viewer=false;S.pin="";S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
-  try{localStorage.removeItem("pv_pin");}catch(e){}
-  $("#histPeople").innerHTML="";$("#histDays").innerHTML="";$("#rawText").value="";$("#pinIn").value="";msg($("#pinMsg"),"");
-  renderDraft();setAdminTabs(false);$("#logoutBtn").hidden=true;$("#adminBtn").hidden=false;
-  showTab(["sum","hist","setup"].indexOf(S.tab)>=0?"home":S.tab);renderAll();refresh().catch(function(){});
-});
 function fmtTime(ms){var d=new Date(ms),p=function(n){return n<10?"0"+n:""+n;};return d.getFullYear()+"/"+p(d.getMonth()+1)+"/"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
 function showBackup(i){
   var el=$("#backupInfo");
@@ -1656,7 +1754,8 @@ function cacheRead(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||"null
 function cacheWrite(patch){if(S.admin||S.viewer)return;try{var c=cacheRead()||{};for(var k in patch)c[k]=patch[k];c.t=Date.now();localStorage.setItem(CACHE_KEY,JSON.stringify(c));}catch(e){}}
 function nowMs(){return Date.now()+(S.skew||0);}
 function effClosed(){S.menus.forEach(function(m){if(m.deadline&&!m.closed&&nowMs()>=m.deadline)m.closed=true;});}
-function applyState(st,fromCache){if(!fromCache&&typeof st.now==="number")S.skew=st.now-Date.now();S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";S.openKeys=Array.isArray(st.openKeys)&&st.openKeys.length?st.openKeys:(st.active?[st.active]:[]);if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;S.pushAppId=st.pushAppId||"";effClosed();initPush();}
+function applyState(st,fromCache){if(!fromCache&&typeof st.now==="number")S.skew=st.now-Date.now();S.menus=st.menus;S.orders=st.orders;S.recent=st.recent||null;S.ver=st.ver||"";renderVer();S.active=st.active||"";S.openKeys=Array.isArray(st.openKeys)&&st.openKeys.length?st.openKeys:(st.active?[st.active]:[]);if(st.sugars&&st.sugars.length)S.sugars=st.sugars;if(st.ices&&st.ices.length)S.ices=st.ices;S.loaded=true;S.pushAppId=st.pushAppId||"";effClosed();initPush();
+  if(!fromCache){S.unread=st.unread||0;S.pending=st.pending||0;if(st.me===null&&S.token)setToken("");if(st.me!==undefined)applyMe(st.me);renderBell();renderAcctBadge();}}
 function restoreCache(){
   var c=cacheRead();if(!c||!c.st)return false;
   try{applyState(c.st,true);if(c.roster&&c.roster.length){S.roster=c.roster;S.rosterLoaded=true;renderNames();}renderAll();return true;}catch(e){return false;}
@@ -1666,7 +1765,7 @@ var slowTimer=null;
 async function refresh(){
   clearTimeout(slowTimer);slowTimer=setTimeout(function(){showBanner("連不上伺服器（超過 15 秒沒有回應），請稍後重試。",true);},15000);
   var st;
-  try{st=await call("getState",S.admin?S.pin:"");}finally{clearTimeout(slowTimer);}
+  try{st=await call("getState",S.token||"");}finally{clearTimeout(slowTimer);}
   applyState(st);cacheWrite({st:st});$("#banner").hidden=true;
   if((S.admin||S.viewer)&&S.tab==="hist"){try{S.hist=await call("getHistory",S.pin);}catch(e){}}
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
@@ -1687,30 +1786,269 @@ function renderPayLog(){
 async function loadPayLog(){if(!S.admin&&!S.viewer)return;try{S.payLog=await call("getPayLog",S.pin);}catch(e){}renderPayLog();}
 var payArm=null,payTimer=null;
 function disarmPay(){var b=payArm;payArm=null;clearTimeout(payTimer);if(b&&b.isConnected){b.textContent=b.dataset.t||"全部結清";}}
-async function tryPin(pin,silent){
-  var ok=false,err="";try{ok=await call("verifyPin",pin);}catch(e){err=dbError(e);}
-  if(ok){var vw=ok==="viewer";S.admin=!vw;S.viewer=vw;S.pin=pin;store("pv_pin",pin);setAdminTabs(!vw,vw);$("#adminBtn").hidden=true;$("#logoutBtn").hidden=false;$("#pinCard").hidden=true;renderAll();bindAdminPush();if(!silent)refresh().catch(function(){});}
-  else if(!silent){msg($("#pinMsg"),err||"密碼不對。","err");}
-  else if(err.indexOf("密碼")>=0&&err.indexOf("鎖定")<0){store("pv_pin","");}
-  return ok;
+/* ================= 登入、小鈴鐺、帳號管理 ================= */
+function setToken(t){S.token=t||"";S.pin=S.token;try{if(S.token)localStorage.setItem("pv_tok",S.token);else localStorage.removeItem("pv_tok");}catch(e){}}
+function isMine(o){return !!S.me&&nameKey(o.person)===nameKey(S.me.nick);}
+var ROLE_TXT={owner:"主管理員",host:"開團者",viewer:"唯讀管理員",user:"一般"};
+function plainUser(){return !!S.me&&!S.admin&&!S.viewer;}
+function applyMe(me){
+  S.me=me||null;S.admin=!!me&&me.role==="owner";S.viewer=!!me&&me.role==="viewer";S.pin=S.token;
+  setAdminTabs(S.admin,S.viewer);
+  $("#meBtn").hidden=!me;$("#bellBtn").hidden=!me;
+  if(me){$("#meBtn").textContent=me.nick;$("#acWho").innerHTML="<b>"+esc(me.nick)+"</b>　工號 "+esc(me.code)+"　<span class=\"rolebadge"+(me.role==="owner"?" owner":"")+"\">"+esc(ROLE_TXT[me.role]||"")+"</span>";$("#whoNick").textContent=me.nick;}
+  else $("#acctCard").hidden=true;
+  $("#nameField").hidden=!!me;$("#whoLine").hidden=!me;
+  $("#payField").hidden=plainUser();
+  bindPush();
 }
-$("#adminBtn").addEventListener("click",function(){var c=$("#pinCard");c.hidden=!c.hidden;if(!c.hidden)$("#pinIn").focus();});
-$("#pinGo").addEventListener("click",function(){tryPin($("#pinIn").value,false);});
-$("#pinIn").addEventListener("keydown",function(e){if(e.key==="Enter")tryPin($("#pinIn").value,false);});
-async function init(){
-  renderHowto();renderVer();showTab(hashTab());
-  $("#setDate").value=todayStr();$("#setMeal").value=defaultMeal();$("#setDate").addEventListener("change",function(){dateArm="";});document.addEventListener("visibilitychange",function(){if(!document.hidden&&S.tab==="setup")resetSetupDate();});
-  try{S.mine=JSON.parse(store("pv_mine")||"{}")||{};}catch(e){S.mine={};}
-  renderDraft();renderCart();renderMenu();
-  var saved=store("pv_pin");
-  if(saved)await tryPin(saved,true);else if(restoreCache())applyStoredName();
+function showLogin(){
+  $("#loginView").hidden=false;$("#lgMain").hidden=false;$("#lgPending").hidden=true;$("#lgForce").hidden=true;
+  setLgTab("in");msg($("#lgMsg"),"");
+  try{$("#lgCode").value=localStorage.getItem("pv_code")||"";}catch(e){}
+  setTimeout(function(){try{($("#lgCode").value?$("#lgPin"):$("#lgCode")).focus();}catch(e){}},50);
+}
+function hideLogin(){$("#loginView").hidden=true;$("#lgPin").value="";}
+function showForce(){
+  $("#loginView").hidden=false;$("#lgMain").hidden=true;$("#lgPending").hidden=true;$("#lgForce").hidden=false;
+  $("#fcOldBox").hidden=!!S.tmpPin;msg($("#fcMsg"),"");
+}
+function onNeedLogin(){
+  if(!$("#loginView").hidden&&$("#lgForce").hidden)return;
+  setToken("");S.me=null;S.admin=false;S.viewer=false;applyMe(null);showLogin();
+}
+function setLgTab(t){
+  $("#lgTabIn").setAttribute("aria-pressed",t==="in"?"true":"false");$("#lgTabReg").setAttribute("aria-pressed",t==="reg"?"true":"false");
+  $("#lgPaneIn").hidden=t!=="in";$("#lgPaneReg").hidden=t!=="reg";
+}
+$("#lgTabIn").addEventListener("click",function(){setLgTab("in");});
+$("#lgTabReg").addEventListener("click",function(){setLgTab("reg");msg($("#rgMsg"),"");});
+$("#lgBack").addEventListener("click",function(){showLogin();});
+function normCodeIn(v){return String(v||"").trim().toUpperCase();}
+async function doLogin(){
+  var code=normCodeIn($("#lgCode").value),pin=$("#lgPin").value.trim(),btn=$("#lgGo");
+  if(!/^C\d{3}$/.test(code)){msg($("#lgMsg"),"工號是 C 加 3 位數字，例如 C123","err");return;}
+  if(!/^\d{4,8}$/.test(pin)){msg($("#lgMsg"),"PIN 是 4～8 位數字","err");return;}
+  btn.disabled=true;msg($("#lgMsg"),"登入中…");
+  try{
+    var r=await call("login",code,pin);
+    try{localStorage.setItem("pv_code",code);}catch(e){}
+    try{localStorage.removeItem(CACHE_KEY);}catch(e){}
+    setToken(r.token);S.tmpPin=pin;
+    if(r.me.mustChange){applyMe(r.me);showForce();return;}
+    await enterApp(r.me);
+  }catch(e){msg($("#lgMsg"),dbError(e),"err");}
+  finally{btn.disabled=false;}
+}
+$("#lgGo").addEventListener("click",doLogin);
+$("#lgPin").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();});
+$("#lgCode").addEventListener("keydown",function(e){if(e.key==="Enter")$("#lgPin").focus();});
+$("#rgGo").addEventListener("click",async function(){
+  var code=normCodeIn($("#rgCode").value),nick=$("#rgNick").value.trim(),p1=$("#rgPin").value.trim(),p2=$("#rgPin2").value.trim(),m=$("#rgMsg"),btn=this;
+  if(!/^C\d{3}$/.test(code)){msg(m,"工號是 C 加 3 位數字，例如 C123","err");return;}
+  if(!nick){msg(m,"請輸入暱稱","err");return;}
+  if(!/^\d{4,8}$/.test(p1)){msg(m,"PIN 要是 4～8 位數字","err");return;}
+  if(p1!==p2){msg(m,"兩次輸入的 PIN 不一樣","err");return;}
+  btn.disabled=true;msg(m,"送出中…");
+  try{await call("register",code,nick,p1,location.href.split(/[?#]/)[0]);try{localStorage.setItem("pv_code",code);}catch(e){}
+    $("#rgPin").value="";$("#rgPin2").value="";$("#lgMain").hidden=true;$("#lgPending").hidden=false;}
+  catch(e){msg(m,dbError(e),"err");}
+  finally{btn.disabled=false;}
+});
+$("#fcGo").addEventListener("click",async function(){
+  var old=S.tmpPin||$("#fcOld").value.trim(),n1=$("#fcNew").value.trim(),n2=$("#fcNew2").value.trim(),m=$("#fcMsg"),btn=this;
+  if(!old){msg(m,"請輸入臨時 PIN","err");return;}
+  if(!/^\d{4,8}$/.test(n1)){msg(m,"新的 PIN 要是 4～8 位數字","err");return;}
+  if(n1!==n2){msg(m,"兩次輸入的 PIN 不一樣","err");return;}
+  btn.disabled=true;msg(m,"儲存中…");
+  try{var r=await call("changePin",old,n1);setToken(r.token);S.tmpPin="";$("#fcNew").value="";$("#fcNew2").value="";$("#fcOld").value="";
+    var me=await call("me");await enterApp(me);}
+  catch(e){msg(m,dbError(e),"err");}
+  finally{btn.disabled=false;}
+});
+async function enterApp(me){
+  hideLogin();applyMe(me);S.loaded=false;
+  showTab(hashTab());
+  await boot();
+}
+/* 我的帳號 */
+$("#meBtn").addEventListener("click",function(){var c=$("#acctCard");c.hidden=!c.hidden;msg($("#cpMsg"),"");});
+$("#cpGo").addEventListener("click",async function(){
+  var o=$("#cpOld").value.trim(),n1=$("#cpNew").value.trim(),n2=$("#cpNew2").value.trim(),m=$("#cpMsg"),btn=this;
+  if(!o){msg(m,"請輸入目前的 PIN","err");return;}
+  if(!/^\d{4,8}$/.test(n1)){msg(m,"新的 PIN 要是 4～8 位數字","err");return;}
+  if(n1!==n2){msg(m,"兩次輸入的新 PIN 不一樣","err");return;}
+  btn.disabled=true;
+  try{var r=await call("changePin",o,n1);setToken(r.token);$("#cpOld").value="";$("#cpNew").value="";$("#cpNew2").value="";msg(m,"PIN 已更新。其他裝置需要重新登入。","ok");}
+  catch(e){msg(m,dbError(e),"err");}
+  finally{btn.disabled=false;}
+});
+function doLogout(){
+  try{if(PUSH.os&&PUSH.bound)PUSH.os.logout();}catch(e){}
+  setToken("");
+  try{localStorage.removeItem(CACHE_KEY);localStorage.removeItem("pv_mine");}catch(e){}
+  location.reload();
+}
+$("#logoutBtn").addEventListener("click",doLogout);
+/* 小鈴鐺 */
+function renderBell(){var n=S.unread||0,b=$("#bellBadge");b.hidden=!n;b.textContent=n>99?"99+":String(n);}
+function whenTxt(ts){var d=Date.now()-ts;if(d<60000)return "剛剛";if(d<3600000)return Math.floor(d/60000)+" 分鐘前";if(d<86400000)return Math.floor(d/3600000)+" 小時前";return hm(ts);}
+async function openBell(){
+  $("#bellPanel").hidden=false;$("#bellList").innerHTML='<p class="muted" style="margin:8px 0">載入中…</p>';
+  try{
+    var r=await call("getInbox");
+    $("#bellList").innerHTML=r.items.length?r.items.map(function(it){
+      return '<button type="button" class="bpitem" data-hash="'+esc(it.hash)+'"><div class="t">'+(it.at>r.lastRead?'<span class="dot"></span>':"")+esc(it.title)+'</div><div class="b">'+esc(it.body)+'</div><div class="w">'+whenTxt(it.at)+'</div></button>';
+    }).join(""):'<p class="muted" style="margin:10px 0">目前沒有通知。通知會保留 30 天。</p>';
+    if(r.unread){call("markInboxRead").catch(function(){});S.unread=0;renderBell();}
+  }catch(e){$("#bellList").innerHTML='<p class="muted" style="margin:8px 0">讀取失敗：'+esc(dbError(e))+'</p>';}
+}
+$("#bellBtn").addEventListener("click",openBell);
+$("#bellClose").addEventListener("click",function(){$("#bellPanel").hidden=true;});
+$("#bellPanel").addEventListener("click",function(ev){
+  if(ev.target===this){this.hidden=true;return;}
+  var b=ev.target.closest(".bpitem");if(!b)return;
+  this.hidden=true;var h=b.dataset.hash||"";
+  try{location.hash=h;}catch(e){}
+  showTab(hashTab());renderAll();
+});
+/* 餐點到了 */
+function arriveCount(){var m=curMenu();if(!m)return 0;var seen={};S.orders.filter(function(o){return o.menuKey===m.key;}).forEach(function(o){seen[nameKey(o.person)]=1;});return Object.keys(seen).length;}
+function shopPlain(m){return String(m.shop||"").replace(/（[^）]*）$/,"");}
+function renderArrive(){
+  var m=curMenu(),n=m?arriveCount():0,row=$("#arriveRow");
+  row.hidden=!(S.admin&&m&&n>0);
+  if(row.hidden)$("#arriveBox").hidden=true;
+}
+function renderHost(){var el=$("#hostLine"),m=curMenu();if(!m||!m.hostName||(noOpen()&&!S.admin)){el.hidden=true;return;}el.innerHTML='開團者：<b>'+esc(m.hostName)+'</b>';el.hidden=false;}
+$("#arriveBtn").addEventListener("click",function(){
+  var m=curMenu();if(!m)return;var box=$("#arriveBox");
+  if(!box.hidden){box.hidden=true;return;}
+  $("#arriveTxt").value="你訂的 "+shopPlain(m)+" 到了，請來取餐";
+  $("#arriveGo").textContent="確認通知 "+arriveCount()+" 位同事";msg($("#arriveMsg"),"");box.hidden=false;
+});
+$("#arriveCancel").addEventListener("click",function(){$("#arriveBox").hidden=true;});
+$("#arriveGo").addEventListener("click",async function(){
+  var m=curMenu(),btn=this,el=$("#arriveMsg");if(!m)return;
+  btn.disabled=true;msg(el,"發送中…");
+  try{
+    var r=await call("notifyArrival",S.pin,m.key,$("#arriveTxt").value,location.href.split(/[?#]/)[0]);
+    var t="已通知 "+r.sent+" 人";
+    if(r.missing&&r.missing.length)t+="；沒有帳號、收不到通知："+r.missing.join("、");
+    if(r.sent&&!r.pushed)t+="（手機推播沒有送出，但對方打開網頁的小鈴鐺會看到）";
+    msg(el,t,r.sent?"ok":"err");$("#arriveBtn").textContent="🍱 再通知一次";
+  }catch(e){msg(el,dbError(e),"err");}
+  finally{btn.disabled=false;}
+});
+/* 帳號管理（主管理員） */
+var AC={data:null,view:"p",q:"",open:{}};
+function renderAcctBadge(){var n=S.pending||0,b=$("#acctBadge");if(b){b.hidden=!n||!S.admin;b.textContent=n;}}
+async function loadAccounts(){
+  try{AC.data=await call("getAccounts",S.pin);}catch(e){msg($("#acMsg"),dbError(e),"err");return;}
+  renderAccounts();
+}
+function lastTxt(ms){return ms?whenTxt(ms):"還沒登入過";}
+function renderAccounts(){
+  var d=AC.data;if(!d)return;
+  S.pending=d.pending.length;renderAcctBadge();
+  var pc=$("#acPcnt");pc.hidden=!d.pending.length;pc.textContent=d.pending.length;
+  $("#acTabP").setAttribute("aria-pressed",AC.view==="p"?"true":"false");$("#acTabA").setAttribute("aria-pressed",AC.view==="a"?"true":"false");
+  $("#acPending").hidden=AC.view!=="p";$("#acActive").hidden=AC.view!=="a";
+  $("#acPending").innerHTML=d.pending.length?d.pending.map(function(p){
+    var guess=p.guess[0]||"__new",seen={};
+    var opts=p.guess.map(function(g){seen[g]=1;return '<option value="'+esc(g)+'"'+(g===guess?" selected":"")+'>'+esc(g)+'（系統建議）</option>';}).join("");
+    opts+='<option value="__new"'+(guess==="__new"?" selected":"")+'>當作新人（沒有舊資料）</option>';
+    var rest=d.names.filter(function(n){return !seen[n.name];});
+    if(rest.length)opts+='<option disabled>──── 其他舊名字 ────</option>'+rest.map(function(n){return '<option value="'+esc(n.name)+'">'+esc(n.name)+'（'+n.count+' 筆）</option>';}).join("");
+    return '<div class="apc" data-code="'+esc(p.code)+'"><div class="nm">'+esc(p.nick)+'　<span class="sub">'+esc(p.code)+'</span></div><div class="sub">申請時間 '+whenTxt(p.regAt)+'</div>'+
+      '<label class="sub" style="display:block;margin-top:10px">連結到舊資料裡的哪個名字？</label><select data-role="link">'+opts+'</select>'+
+      '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primary" data-act="acok">核准</button><button type="button" class="ghost danger" data-act="acno">拒絕</button></div></div>';
+  }).join(""):'<p class="muted" style="margin:12px 0 0">目前沒有待核准的申請。</p>';
+  var q=AC.q.trim().toLowerCase();
+  var list=d.active.filter(function(a){return !q||a.nick.toLowerCase().indexOf(q)>=0||a.code.toLowerCase().indexOf(q)>=0;});
+  $("#acList").innerHTML=list.length?list.map(function(a){
+    var off=a.status==="disabled",owner=a.role==="owner";
+    var roleOpts=["host","viewer","user"].map(function(r){return '<option value="'+r+'"'+(a.role===r?" selected":"")+'>'+ROLE_TXT[r]+'</option>';}).join("");
+    return '<details class="un acrow" data-code="'+esc(a.code)+'"'+(AC.open[a.code]?" open":"")+'><summary><span style="min-width:0"><b>'+esc(a.nick)+'</b> <span class="muted">'+esc(a.code)+'</span><span class="rolebadge'+(owner?" owner":"")+(off?" off":"")+'">'+(off?"已停用":esc(ROLE_TXT[a.role]||""))+'</span>'+(a.locked?'<span class="rolebadge off">鎖定中</span>':"")+(a.mustChange?'<span class="rolebadge off">待改 PIN</span>':"")+'</span><span class="muted" style="font-size:12px;white-space:nowrap">'+lastTxt(a.lastLogin)+'</span></summary>'+
+      '<div class="det">'+(a.alias?'<div class="muted" style="font-size:13px">舊資料名字：'+esc(a.alias)+'</div>':"")+
+      (owner?'<p class="muted" style="margin:6px 0 0;font-size:13px">主管理員的 PIN 請用「我的帳號」自己改；忘記時可到 Apps Script 執行 resetOwnerPin。</p>':
+      '<div class="acact"><button type="button" class="ghost" data-act="acreset">重設 PIN</button><button type="button" class="ghost" data-act="aclogout">登出所有裝置</button>'+(a.locked?'<button type="button" class="ghost" data-act="acunlock">解除鎖定</button>':"")+
+      '<button type="button" class="ghost danger" data-act="'+(off?"acenable":"acdisable")+'">'+(off?"恢復帳號":"停用")+'</button></div>'+
+      '<div class="row" style="align-items:flex-end;gap:8px"><div class="field" style="flex:1 1 120px"><label>角色</label><select data-role="role">'+roleOpts+'</select></div>'+
+      '<div class="field" style="flex:1 1 140px"><label>暱稱</label><input type="text" maxlength="12" data-role="nick" value="'+esc(a.nick)+'"></div><button type="button" class="ghost" data-act="acnick" style="flex:0 0 auto">改暱稱</button></div>')+
+      '<div class="acres"></div></div></details>';
+  }).join(""):'<p class="muted" style="margin:12px 0 0">沒有符合的帳號。</p>';
+}
+function armBtn(b,txt){
+  if(b.dataset.armed==="1"){delete b.dataset.armed;return true;}
+  var old=b.textContent;b.dataset.armed="1";b.textContent=txt;
+  setTimeout(function(){if(b.isConnected&&b.dataset.armed==="1"){delete b.dataset.armed;b.textContent=old;}},4000);
+  return false;
+}
+$("#acTabP").addEventListener("click",function(){AC.view="p";renderAccounts();});
+$("#acTabA").addEventListener("click",function(){AC.view="a";renderAccounts();});
+$("#acSearch").addEventListener("input",function(){AC.q=this.value;renderAccounts();});
+$("#tab-acct").addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.classList&&d.classList.contains("acrow")){if(d.open)AC.open[d.dataset.code]=1;else delete AC.open[d.dataset.code];}},true);
+$("#tab-acct").addEventListener("change",async function(ev){
+  var sel=ev.target;if(!sel||sel.dataset.role!=="role")return;
+  var row=sel.closest(".acrow"),res=row.querySelector(".acres");
+  try{await call("setAccountRole",S.pin,row.dataset.code,sel.value);msg(res,"角色已更新（對方需重新登入）","ok");await loadAccounts();}
+  catch(e){msg(res,dbError(e),"err");}
+});
+$("#tab-acct").addEventListener("click",async function(ev){
+  var b=ev.target.closest("button");if(!b||!b.dataset.act)return;
+  var act=b.dataset.act,card=b.closest("[data-code]"),code=card&&card.dataset.code,res=card&&(card.querySelector(".acres")||$("#acMsg")),top=$("#acMsg");
+  try{
+    if(act==="acok"){
+      var v=card.querySelector('[data-role="link"]').value;b.disabled=true;
+      await call("approveAccount",S.pin,code,v==="__new"?"":v);msg(top,"已核准 "+code,"ok");await loadAccounts();return;
+    }
+    if(act==="acno"){if(!armBtn(b,"確定拒絕？"))return;await call("rejectAccount",S.pin,code);msg(top,"已拒絕 "+code,"ok");await loadAccounts();return;}
+    if(act==="acreset"){
+      if(!armBtn(b,"確定重設？"))return;
+      var r=await call("resetAccountPin",S.pin,code);
+      res.innerHTML='<div class="tempbox">'+esc(r.nick)+' 的臨時 PIN：<span class="mono" style="font-size:20px">'+esc(r.temp)+'</span><br><span style="font-weight:400;font-size:13px">只會顯示這一次，請私下告訴他。他用臨時 PIN 登入後會被要求改成自己的，其他裝置都已登出。</span></div>';
+      await loadAccountsKeep();return;
+    }
+    if(act==="aclogout"){if(!armBtn(b,"確定登出？"))return;await call("logoutAccount",S.pin,code);msg(res,"已登出這個帳號的所有裝置","ok");return;}
+    if(act==="acunlock"){await call("unlockAccount",S.pin,code);msg(res,"已解除鎖定","ok");await loadAccounts();return;}
+    if(act==="acdisable"){if(!armBtn(b,"確定停用？"))return;await call("setAccountDisabled",S.pin,code,true);await loadAccounts();return;}
+    if(act==="acenable"){await call("setAccountDisabled",S.pin,code,false);await loadAccounts();return;}
+    if(act==="acnick"){var nv=card.querySelector('[data-role="nick"]').value;await call("setAccountNick",S.pin,code,nv);msg(res,"暱稱已更新","ok");await loadAccounts();return;}
+  }catch(e){b.disabled=false;msg(res||top,dbError(e),"err");}
+});
+async function loadAccountsKeep(){try{AC.data=await call("getAccounts",S.pin);}catch(e){}}
+function bindPush(){
+  if(!S.me||!PUSH.ready||PUSH.bound||PUSH.binding)return;
+  PUSH.binding=true;
+  Promise.resolve().then(function(){return PUSH.os.login(S.me.code);}).then(function(){PUSH.bound=true;renderPush();}).catch(function(){}).then(function(){PUSH.binding=false;});
+}
+var booted=false;
+async function boot(){
   await Promise.all([
     refresh().catch(function(e){showBanner("讀取資料失敗："+dbError(e)+(S.loaded?"（目前顯示的是上次的資料）":""),true);}),
     loadRoster()
   ]);
-  applyStoredName();
-  loadUnpaid();
-  setInterval(function(){if(!document.hidden)refresh().catch(function(){});},30000);
+  applyStoredName();loadUnpaid();
+  if(S.admin&&S.tab==="acct")loadAccounts();
+  if(!booted){booted=true;setInterval(function(){if(!document.hidden&&(S.me||!S.token))refresh().catch(function(){});},30000);}
+}
+
+async function init(){
+  S.token=store("pv_tok")||"";S.pin=S.token;
+  renderHowto();renderVer();showTab(hashTab());
+  $("#setDate").value=todayStr();$("#setMeal").value=defaultMeal();$("#setDate").addEventListener("change",function(){dateArm="";});document.addEventListener("visibilitychange",function(){if(!document.hidden&&S.tab==="setup")resetSetupDate();});
+  try{S.mine=JSON.parse(store("pv_mine")||"{}")||{};}catch(e){S.mine={};}
+  renderDraft();renderCart();renderMenu();
+  if(S.token){
+    try{var me=await call("me");applyMe(me);if(me.mustChange){showForce();return;}}
+    catch(e){if(/請先登入|請先設定/.test(errText(e)))return;}
+  }else{
+    var need=true;
+    try{var ai=await call("getAuthInfo");need=ai.loginRequired!==false;}catch(e){need=true;}
+    if(need){showLogin();return;}
+    restoreCache()&&applyStoredName();
+  }
+  await boot();
 }
 init();
 })();
