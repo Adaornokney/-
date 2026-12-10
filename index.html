@@ -561,7 +561,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.10-c";
+var APP_VERSION="2026.12.10-d";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1590,7 +1590,7 @@ $("#openBtn").addEventListener("click",async function(){
 });
 $("#logoutBtn").addEventListener("click",function(){
   try{if(PUSH.os&&PUSH.bound)PUSH.os.logout();}catch(e){}PUSH.bound=false;
-  S.admin=false;S.viewer=false;S.pin="";S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
+  S.admin=false;S.viewer=false;S.pin="";S.histLoaded=false;S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
   try{localStorage.removeItem("pv_pin");}catch(e){}
   $("#histPeople").innerHTML="";$("#histDays").innerHTML="";$("#rawText").value="";$("#pinIn").value="";msg($("#pinMsg"),"");
   renderDraft();setAdminTabs(false);$("#logoutBtn").hidden=true;$("#adminBtn").hidden=false;
@@ -1693,7 +1693,14 @@ async function refresh(){
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
   renderAll();
 }
-async function loadHist(){try{S.hist=await call("getHistory",S.pin);}catch(e){}renderHistory();loadPayLog();}
+async function loadHist(){
+  var ow=$("#oweCard");
+  if(!S.histLoaded){ow.hidden=false;ow.textContent="讀取中…（剛部署或久沒用時第一次會比較慢，請稍等）";}
+  var pl=(S.admin||S.viewer)?call("getPayLog",S.pin).then(function(r){S.payLog=r;},function(){}):Promise.resolve();
+  try{S.hist=await call("getHistory",S.pin);S.histLoaded=true;}
+  catch(e){ow.hidden=false;ow.textContent="讀取記帳資料失敗："+dbError(e)+"（切換分頁再回來可重試）";await pl;renderPayLog();return;}
+  renderHistory();await pl;renderPayLog();
+}
 function pad2(n){return n<10?"0"+n:""+n;}
 function renderPayLog(){
   var box=$("#payLogBox");if(!box)return;
