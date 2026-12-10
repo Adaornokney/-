@@ -381,7 +381,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <p class="muted" style="margin:0 0 10px">使用上遇到問題、想要新功能，都可以在這裡留言，管理員會看到並回覆。</p>
       <div class="chips" id="boardCats" role="group" aria-label="留言類別"><button type="button" data-act="boardCat" data-v="status" aria-pressed="true">使用狀況</button><button type="button" data-act="boardCat" data-v="idea" aria-pressed="false">修改建議</button><button type="button" data-act="boardCat" data-v="other" aria-pressed="false">其他</button></div>
       <div class="field" style="margin-top:10px"><label for="boardText">留言內容</label><textarea id="boardText" maxlength="300" rows="3" placeholder="寫下你遇到的問題，或希望新增的功能…"></textarea></div>
-      <div class="field" style="margin-top:10px"><label for="boardName">你的姓名</label><select id="boardName"></select><input id="boardNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
+      <div class="field" id="boardNameField" style="margin-top:10px"><label for="boardName">你的姓名</label><select id="boardName"></select><input id="boardNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
       <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button id="boardSend" class="primary">送出留言</button><span id="boardMsg" class="msg" role="status"></span></div>
     </div>
     <div class="card"><h2>大家的留言</h2><div id="boardList"></div></div>
@@ -391,7 +391,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div class="card">
       <h2>許願池</h2>
       <p class="muted" style="margin:0 0 10px">想吃哪一間、想喝哪一家？許個願，管理員會參考大家的願望開單。看到別人想吃的，按「我也要」+1。</p>
-      <div class="field"><label for="wishName">你的姓名</label><select id="wishName"></select><input id="wishNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
+      <div class="field" id="wishNameField"><label for="wishName">你的姓名</label><select id="wishName"></select><input id="wishNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
       <div class="row dual" style="margin-top:10px">
         <div class="field"><label for="wishType">時間</label><select id="wishType"><option value="today">今天想要</option><option value="tomorrow">明天想要</option><option value="later">想吃（喝）但不急</option></select></div>
         <div class="field"><label for="wishMeal">餐別</label><select id="wishMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option><option value="other">其他</option></select></div>
@@ -655,7 +655,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L2-cf";
+var APP_VERSION="2026.12.11-L3-cf";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1495,7 +1495,7 @@ $("#openMenuBtn").addEventListener("click",async function(){
 /* ---------- 許願池 ---------- */
 var WMEAL={lunch:"午餐",dinner:"晚餐",drink:"飲料",other:"其他"};
 S.wish=null;S.wishFor="";var wishDelArm="",wishDelTimer=null,wishBusy=false;
-function wishMe(){var v=$("#wishName").value;return v===NEWNAME?$("#wishNameIn").value.trim():v;}
+function wishMe(){if(S.me&&S.me.nick)return S.me.nick;var v=$("#wishName").value;return v===NEWNAME?$("#wishNameIn").value.trim():v;}
 function renderWishNames(want){
   var names=nameList(),sel=$("#wishName"),cur=want!==undefined?want:(sel.value||store("pv_name")||"");
   sel.innerHTML='<option value="">請選擇姓名</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join("")+'<option value="'+NEWNAME+'">＋ 我不在名單裡</option>';
@@ -1607,7 +1607,7 @@ function refreshHome(){
 }
 /* ---------- 留言板 ---------- */
 var BCAT={status:"使用狀況",idea:"修改建議",other:"其他"},boardCat="status",boardDelArm="",boardDelTimer=null,boardBusy=false;S.board=null;
-function boardMe(){var v=$("#boardName").value;return v===NEWNAME?$("#boardNameIn").value.trim():v;}
+function boardMe(){if(S.me&&S.me.nick)return S.me.nick;var v=$("#boardName").value;return v===NEWNAME?$("#boardNameIn").value.trim():v;}
 function renderBoardNames(){
   var names=nameList(),sel=$("#boardName"),cur=sel.value||store("pv_name")||"";
   sel.innerHTML='<option value="">請選擇姓名</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join("")+'<option value="'+NEWNAME+'">＋ 我不在名單裡</option>';
@@ -1797,7 +1797,7 @@ function applyMe(me){
   $("#meBtn").hidden=!me;$("#bellBtn").hidden=!me;
   if(me){$("#meBtn").textContent=me.nick;$("#acWho").innerHTML="<b>"+esc(me.nick)+"</b>　工號 "+esc(me.code)+"　<span class=\"rolebadge"+(me.role==="owner"?" owner":"")+"\">"+esc(ROLE_TXT[me.role]||"")+"</span>";$("#whoNick").textContent=me.nick;}
   else $("#acctCard").hidden=true;
-  $("#nameField").hidden=!!me;$("#whoLine").hidden=!me;
+  $("#nameField").hidden=!!me;$("#boardNameField").hidden=!!me;$("#wishNameField").hidden=!!me;$("#whoLine").hidden=!me;
   $("#payField").hidden=plainUser();
   bindPush();
 }
