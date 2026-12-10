@@ -655,7 +655,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L6-cf2";
+var APP_VERSION="2026.12.11-L7-cf";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1211,6 +1211,7 @@ function renderPay(){
   if(plainUser()){var mine=arr.filter(function(x){return nameKey(x.n)===nameKey(S.me.nick);})[0];cur=mine?mine.n:"";}
   sel.value=cur;if(sel.value!==cur)sel.value="";
   var p=arr.filter(function(x){return x.n===sel.value;})[0];
+  if(plainUser()&&!p){body.innerHTML='<p class="muted" style="margin:0">你目前沒有未結清的餐費，不需要付款 👍</p>';return;}
   if(!arr.length){body.innerHTML='<p class="muted" style="margin:0">目前沒有人有未結清的餐費，不需要付款。</p>';return;}
   if(!p){body.innerHTML='<p class="muted" style="margin:0">請先選擇你的姓名，找不到的話代表你沒有未結清的餐費。</p>';return;}
   body.innerHTML='<div class="line total" style="border-top:0;margin-top:0;padding-top:0"><span>應付金額</span><span class="mono" style="color:var(--warn)">'+money(p.sum)+'</span></div>'+
