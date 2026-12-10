@@ -486,6 +486,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <div class="field"><label for="pushTitle">標題</label><input id="pushTitle" type="text" maxlength="40" placeholder="例如：應用程式更新"></div>
       <div class="field" style="margin-top:10px"><label for="pushBody">內容</label><textarea id="pushBody" maxlength="150" rows="3" placeholder="例如：新增許願池功能，快試試吧！"></textarea></div>
       <div class="field" style="margin-top:10px"><label for="pushPage">大家點開後要到</label><select id="pushPage"><option value="">首頁</option><option value="#order">點餐</option><option value="#unpaid">未結清</option><option value="#pay">我要付款</option><option value="#wish">許願池</option><option value="#notice">公佈欄</option><option value="#board">留言板</option><option value="#howto">開啟通知</option></select></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="pushBell"> 只放進小鈴鐺，不推播手機</label>
       <div class="chips" id="pushWhen" role="group" aria-label="發送時間" style="margin-top:12px"><button type="button" data-act="pushWhen" data-v="now" aria-pressed="true">馬上發送</button><button type="button" data-act="pushWhen" data-v="later" aria-pressed="false">指定時間</button></div>
       <div class="field" id="pushAtBox" style="margin-top:10px" hidden><label for="pushAt">發送時間（台灣時間）</label><input id="pushAt" type="datetime-local"></div>
       <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button id="pushSend" class="primary">發送</button><span id="pushMsg" class="msg" role="status"></span></div>
@@ -1770,7 +1771,7 @@ document.addEventListener("change",function(ev){var c=ev.target;if(c.matches&&c.
 var pushWhen="now",pushArm=false,pushArmTimer=null;
 function disarmPush(){pushArm=false;clearTimeout(pushArmTimer);var b=$("#pushSend");if(b)b.textContent="發送";}
 document.addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b||b.dataset.act!=="pushWhen")return;pushWhen=b.dataset.v;document.querySelectorAll("#pushWhen button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});$("#pushAtBox").hidden=pushWhen!=="later";if(pushWhen==="later"&&!$("#pushAt").value){var d=new Date();d.setHours(19,0,0,0);if(d.getTime()<Date.now()+120000)d.setDate(d.getDate()+1);$("#pushAt").value=d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes());}disarmPush();});
-["#pushTitle","#pushBody","#pushPage","#pushAt"].forEach(function(id){$(id).addEventListener("input",disarmPush);});
+["#pushTitle","#pushBody","#pushPage","#pushAt","#pushBell"].forEach(function(id){$(id).addEventListener("input",disarmPush);});
 $("#pushSend").addEventListener("click",async function(){
   var el=$("#pushMsg"),title=$("#pushTitle").value.trim(),body=$("#pushBody").value.trim(),at=null;
   if(!S.admin){msg(el,"需要管理員登入。","err");return;}
@@ -1784,8 +1785,8 @@ $("#pushSend").addEventListener("click",async function(){
   if(false){pushArm=true;this.textContent="再按一次確認發送";msg(el,(at?"將在 "+new Date(at).getFullYear()+"/"+pad2(new Date(at).getMonth()+1)+"/"+pad2(new Date(at).getDate())+" "+pad2(new Date(at).getHours())+":"+pad2(new Date(at).getMinutes())+" ":"將馬上")+"發給所有人：「"+title+"」","");clearTimeout(pushArmTimer);pushArmTimer=setTimeout(function(){disarmPush();msg(el,"");},8000);return;}
   disarmPush();var btn=this;btn.disabled=true;msg(el,"發送中…");
   try{
-    var r=await call("sendAnnouncement",S.pin,title,body,location.href.split(/[?#]/)[0],$("#pushPage").value,at,toArg);
-    msg(el,r.scheduled?"已排程，"+new Date(r.at).getFullYear()+"/"+pad2(new Date(r.at).getMonth()+1)+"/"+pad2(new Date(r.at).getDate())+" "+pad2(new Date(r.at).getHours())+":"+pad2(new Date(r.at).getMinutes())+" 會發送。":"已發送"+(pushTo==="me"?"給你自己，看看手機有沒有收到。":pushTo==="pick"?"給 "+(r.targets||toArg.length)+" 位。":(r.recipients?"，約 "+r.recipients+" 人收到。":"。")),"ok");
+    var r=await call("sendAnnouncement",S.pin,title,body,location.href.split(/[?#]/)[0],$("#pushPage").value,at,toArg,$("#pushBell").checked);
+    msg(el,r.bellOnly&&!r.scheduled?"已放進"+whoTxt+"的小鈴鐺（沒有推播手機）。":r.scheduled?"已排程，"+new Date(r.at).getFullYear()+"/"+pad2(new Date(r.at).getMonth()+1)+"/"+pad2(new Date(r.at).getDate())+" "+pad2(new Date(r.at).getHours())+":"+pad2(new Date(r.at).getMinutes())+" 會發送。":"已發送"+(pushTo==="me"?"給你自己，看看手機有沒有收到。":pushTo==="pick"?"給 "+(r.targets||toArg.length)+" 位。":(r.recipients?"，約 "+r.recipients+" 人收到。":"。")),"ok");
     $("#pushTitle").value="";$("#pushBody").value="";
   }catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;
