@@ -438,12 +438,6 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <div id="priceDiff" class="pdiff" hidden></div>
     </div>
     <div class="card">
-      <h2>訂單封存</h2>
-      <p class="muted" style="margin:0 0 8px">已結清超過 45 天的舊訂單可以搬到「訂單封存」工作表，讓日常載入保持快速。搬走後「記帳」頁仍看得到，月彙整也會一起計算，只是不能再直接修改（要改請到試算表把那一列移回「訂單」）。未結清的訂單永遠不會被搬。</p>
-      <div id="archInfo" class="muted" style="margin-bottom:8px">讀取中…</div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="archBtn" class="ghost">封存舊訂單</button><span id="archMsg" class="msg" role="status"></span></div>
-    </div>
-    <div class="card">
       <h2>資料備份</h2>
       <p class="muted" style="margin:0 0 8px">每週一凌晨自動把整份試算表複製到 Google 雲端硬碟的「訂餐系統備份」資料夾，保留最近 8 份。也可以隨時手動備份。</p>
       <div id="backupInfo" class="muted" style="margin-bottom:8px">讀取中…</div>
@@ -561,7 +555,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.10-d";
+var APP_VERSION="2026.12.10-b";
 var API_URL="https://script.google.com/macros/s/AKfycbzV9mF_1TLgc9LNHlBq78w5OsIkfbsNM7Li1eu3jXaK2_RjfALKJINN-T03AS84rOGO/exec";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1130,7 +1124,7 @@ function resetSetupDate(){var d=$("#setDate");if(d&&d.value!==todayStr()){d.valu
 var dateArm="";
 function showTab(t){
   if(t==="setup")resetSetupDate();
-  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="board")loadBoard();if(t==="home")refreshHome();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();loadArchive();}
+  S.tab=t;if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="board")loadBoard();if(t==="home")refreshHome();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
   ["home","order","unpaid","pay","wish","board","howto","sum","hist","setup","push"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
@@ -1590,7 +1584,7 @@ $("#openBtn").addEventListener("click",async function(){
 });
 $("#logoutBtn").addEventListener("click",function(){
   try{if(PUSH.os&&PUSH.bound)PUSH.os.logout();}catch(e){}PUSH.bound=false;
-  S.admin=false;S.viewer=false;S.pin="";S.histLoaded=false;S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
+  S.admin=false;S.viewer=false;S.pin="";S.hist=[];S.payLog=[];S.shops=[];S.draft=[];S.picked=false;
   try{localStorage.removeItem("pv_pin");}catch(e){}
   $("#histPeople").innerHTML="";$("#histDays").innerHTML="";$("#rawText").value="";$("#pinIn").value="";msg($("#pinMsg"),"");
   renderDraft();setAdminTabs(false);$("#logoutBtn").hidden=true;$("#adminBtn").hidden=false;
@@ -1609,21 +1603,6 @@ $("#backupBtn").addEventListener("click",async function(){
   try{var i=await call("backupNow",S.pin);showBackup(i);msg(el,"備份完成。","ok");}
   catch(e){msg(el,dbError(e),"err");}
   b.disabled=false;
-});
-var archArm=false,archTimer=0,archInfo=null;
-function disarmArch(){archArm=false;clearTimeout(archTimer);var b=$("#archBtn");if(b)b.textContent="封存舊訂單";}
-function showArchive(i){
-  archInfo=i;var el=$("#archInfo");
-  el.textContent="目前「訂單」表 "+i.active+" 筆（快取已用 "+i.pct+"%），已封存 "+i.archived+" 筆；可封存（已結清、超過 "+i.days+" 天）"+i.eligible+" 筆。"+(i.pct>=70?" 快取快滿了，建議現在封存。":"");
-  $("#archBtn").disabled=!i.eligible;
-}
-async function loadArchive(){try{showArchive(await call("getArchiveInfo",S.pin));}catch(e){$("#archInfo").textContent="讀不到封存狀態："+dbError(e);}}
-$("#archBtn").addEventListener("click",async function(){
-  var el=$("#archMsg"),b=this;
-  if(!archArm){archArm=true;b.textContent="再按一次確認封存";msg(el,"將把 "+(archInfo?archInfo.eligible:"?")+" 筆舊訂單搬到封存表。","");archTimer=setTimeout(disarmArch,8000);return;}
-  disarmArch();b.disabled=true;msg(el,"封存中…");
-  try{var r=await call("archiveOrders",S.pin,archInfo?archInfo.days:45);msg(el,"已封存 "+r.moved+" 筆，訂單表剩 "+r.left+" 筆。","ok");await loadArchive();}
-  catch(e){msg(el,dbError(e),"err");b.disabled=false;}
 });
 async function loadShops(prefer){try{S.shops=await call("getShops",S.pin);}catch(e){S.shops=[];msg($("#openMsg"),dbError(e),"err");}renderShops(prefer);}
 var NEWPLAT="__newplat__",extraPlats=[];
@@ -1693,14 +1672,7 @@ async function refresh(){
   if(S.tab==="unpaid"){try{S.unpaid=await call("getUnpaid");S.unpaidLoaded=true;}catch(e){}}
   renderAll();
 }
-async function loadHist(){
-  var ow=$("#oweCard");
-  if(!S.histLoaded){ow.hidden=false;ow.textContent="讀取中…（剛部署或久沒用時第一次會比較慢，請稍等）";}
-  var pl=(S.admin||S.viewer)?call("getPayLog",S.pin).then(function(r){S.payLog=r;},function(){}):Promise.resolve();
-  try{S.hist=await call("getHistory",S.pin);S.histLoaded=true;}
-  catch(e){ow.hidden=false;ow.textContent="讀取記帳資料失敗："+dbError(e)+"（切換分頁再回來可重試）";await pl;renderPayLog();return;}
-  renderHistory();await pl;renderPayLog();
-}
+async function loadHist(){try{S.hist=await call("getHistory",S.pin);}catch(e){}renderHistory();loadPayLog();}
 function pad2(n){return n<10?"0"+n:""+n;}
 function renderPayLog(){
   var box=$("#payLogBox");if(!box)return;
