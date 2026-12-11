@@ -226,14 +226,14 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div id="lgMain" class="card">
       <div class="lgtabs" role="tablist"><button type="button" id="lgTabIn" aria-pressed="true">登入</button><button type="button" id="lgTabReg" aria-pressed="false">註冊</button></div>
       <div id="lgPaneIn" style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
-        <div class="field"><label for="lgCode">工號</label><input id="lgCode" type="text" maxlength="4" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
+        <div class="field"><label for="lgCode">工號</label><input id="lgCode" type="text" maxlength="6" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
         <div class="field"><label for="lgPin">PIN（4～8 位數字）</label><input id="lgPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div>
         <button id="lgGo" class="primary" type="button">登入</button>
         <span id="lgMsg" class="msg" role="status"></span>
         <p class="hint">登入後，這支手機會自動記住你，之後打開就直接進來，不用再輸入。<br>iPhone 請在「加到主畫面」的圖示裡登入（用 Safari 開的和主畫面圖示的登入狀態是分開的）。</p>
       </div>
       <div id="lgPaneReg" style="margin-top:14px;display:flex;flex-direction:column;gap:12px" hidden>
-        <div class="field"><label for="rgCode">工號</label><input id="rgCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
+        <div class="field"><label for="rgCode">工號</label><input id="rgCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
         <div class="field"><label for="rgNick">暱稱</label><input id="rgNick" type="text" maxlength="12" autocomplete="off" placeholder="之後點餐、結帳都會顯示這個名字"></div>
         <div class="field"><label for="rgPin">自訂 PIN（4～8 位數字）</label><input id="rgPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
         <div class="field"><label for="rgPin2">再輸入一次 PIN</label><input id="rgPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
@@ -685,7 +685,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L8-cf";var SHOW_VER="v2.0.1";
+var APP_VERSION="2026.12.11-L9-cf";var SHOW_VER="v2.0.2";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1944,7 +1944,7 @@ $("#lgBack").addEventListener("click",function(){showLogin();});
 function normCodeIn(v){return String(v||"").trim().toUpperCase();}
 async function doLogin(){
   var code=normCodeIn($("#lgCode").value),pin=$("#lgPin").value.trim(),btn=$("#lgGo");
-  if(!/^C\d{3}$/.test(code)){msg($("#lgMsg"),"工號是 C 加 3 位數字，例如 C123","err");return;}
+  if(!/^C(\d{3}|\d{5})$/.test(code)){msg($("#lgMsg"),"工號是 C 加 3 位或 5 位數字，例如 C123 或 C01000","err");return;}
   if(!/^\d{4,8}$/.test(pin)){msg($("#lgMsg"),"PIN 是 4～8 位數字","err");return;}
   btn.disabled=true;msg($("#lgMsg"),"登入中…");
   try{
@@ -1962,7 +1962,7 @@ $("#lgPin").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();
 $("#lgCode").addEventListener("keydown",function(e){if(e.key==="Enter")$("#lgPin").focus();});
 $("#rgGo").addEventListener("click",async function(){
   var code=normCodeIn($("#rgCode").value),nick=$("#rgNick").value.trim(),p1=$("#rgPin").value.trim(),p2=$("#rgPin2").value.trim(),m=$("#rgMsg"),btn=this;
-  if(!/^C\d{3}$/.test(code)){msg(m,"工號是 C 加 3 位數字，例如 C123","err");return;}
+  if(!/^C(\d{3}|\d{5})$/.test(code)){msg(m,"工號是 C 加 3 位或 5 位數字，例如 C123 或 C01000","err");return;}
   if(!nick){msg(m,"請輸入暱稱","err");return;}
   if(!/^\d{4,8}$/.test(p1)){msg(m,"PIN 要是 4～8 位數字","err");return;}
   if(p1!==p2){msg(m,"兩次輸入的 PIN 不一樣","err");return;}
