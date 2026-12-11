@@ -159,6 +159,9 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .hstat.none{background:var(--card);color:var(--ink);border:1.5px solid var(--line);cursor:default}
 .hstat .hs1{font-size:12.5px;opacity:.92}.hstat .hs2{font-size:19px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}.hstat .hs3{font-size:13px;margin-top:4px;opacity:.95}
 .hstat .hsgo{flex:none;background:var(--card);color:var(--accent);font-weight:700;font-size:15px;padding:11px 16px;border-radius:12px}
+.mt{color:var(--accent);font-weight:600}
+.mnpop{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:140px;max-width:80vw;overflow:hidden}
+.mnpop button{all:unset;display:block;box-sizing:border-box;width:100%;padding:9px 14px;cursor:pointer;color:var(--ink);font-size:15px}.mnpop button:hover,.mnpop button[aria-selected=true]{background:var(--accent-soft,rgba(0,0,0,.06))}
 .nb{display:block;padding:0;overflow:hidden}.nbh{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
 .nbt{display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink)}.nbt svg{color:var(--accent)}.nbm{font-size:13px;color:var(--muted)}
 .nbi{all:unset;box-sizing:border-box;width:100%;display:flex;gap:12px;padding:10px 14px;cursor:pointer;font-size:14px;line-height:1.45;color:var(--ink)}.nbi+.nbi{border-top:1px solid var(--line)}
@@ -175,6 +178,13 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .hmini svg{width:26px;height:26px;color:var(--accent)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{border-radius:99px;padding:7px 14px;font-size:14px;font-weight:500;background:var(--card)}
 .chips button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pbarwrap{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.pbarwrap:empty{display:none}
+.pth{position:relative;display:inline-block}.pth img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}.pth button{all:unset;position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font-size:12px;line-height:20px;text-align:center;cursor:pointer}
+.pgrid{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pgrid img.ph{width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;background:var(--line)}
+.lpv{display:flex;gap:10px;align-items:center;margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-decoration:none;color:var(--ink);background:var(--card)}.lpv img{width:84px;height:84px;object-fit:cover;flex:none}.lpv .lpt{padding:8px 10px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px}.lpv .lpt b{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px}
+.btxt a,.breply a,.wishrow a:not(.lpv){color:var(--accent);text-decoration:underline;word-break:break-all}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}#lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.blink{all:unset;cursor:pointer;color:var(--accent);font-size:13px;font-weight:600;margin-top:8px;display:block}.bkids{margin-left:18px;border-left:2px solid var(--line);padding-left:8px}.bkid{background:transparent!important;border:1px solid var(--line)}
 .bmsg{padding:12px 0;border-top:1px solid var(--line)}.bmsg .btxt{font-size:14.5px;line-height:1.55;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .breply{margin-top:8px;background:var(--accent-soft);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
 .breply b{color:var(--accent)}
@@ -226,14 +236,14 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div id="lgMain" class="card">
       <div class="lgtabs" role="tablist"><button type="button" id="lgTabIn" aria-pressed="true">登入</button><button type="button" id="lgTabReg" aria-pressed="false">註冊</button></div>
       <div id="lgPaneIn" style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
-        <div class="field"><label for="lgCode">工號</label><input id="lgCode" type="text" maxlength="4" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
+        <div class="field"><label for="lgCode">工號</label><input id="lgCode" type="text" maxlength="6" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
         <div class="field"><label for="lgPin">PIN（4～8 位數字）</label><input id="lgPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div>
         <button id="lgGo" class="primary" type="button">登入</button>
         <span id="lgMsg" class="msg" role="status"></span>
         <p class="hint">登入後，這支手機會自動記住你，之後打開就直接進來，不用再輸入。<br>iPhone 請在「加到主畫面」的圖示裡登入（用 Safari 開的和主畫面圖示的登入狀態是分開的）。</p>
       </div>
       <div id="lgPaneReg" style="margin-top:14px;display:flex;flex-direction:column;gap:12px" hidden>
-        <div class="field"><label for="rgCode">工號</label><input id="rgCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
+        <div class="field"><label for="rgCode">工號</label><input id="rgCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="例如 C123"></div>
         <div class="field"><label for="rgNick">暱稱</label><input id="rgNick" type="text" maxlength="12" autocomplete="off" placeholder="之後點餐、結帳都會顯示這個名字"></div>
         <div class="field"><label for="rgPin">自訂 PIN（4～8 位數字）</label><input id="rgPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
         <div class="field"><label for="rgPin2">再輸入一次 PIN</label><input id="rgPin2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
@@ -409,6 +419,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <div class="chips" id="boardCats" role="group" aria-label="留言類別"><button type="button" data-act="boardCat" data-v="status" aria-pressed="true">使用狀況</button><button type="button" data-act="boardCat" data-v="idea" aria-pressed="false">修改建議</button><button type="button" data-act="boardCat" data-v="other" aria-pressed="false">其他</button></div>
       <div class="field" style="margin-top:10px"><label for="boardText">留言內容</label><textarea id="boardText" maxlength="300" rows="3" placeholder="寫下你遇到的問題，或希望新增的功能…"></textarea></div>
       <div class="field" id="boardNameField" style="margin-top:10px"><label for="boardName">你的姓名</label><select id="boardName"></select><input id="boardNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
+      <div class="pbarwrap" data-pkey="boardNew"></div>
       <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button id="boardSend" class="primary">送出留言</button><span id="boardMsg" class="msg" role="status"></span></div>
     </div>
     <div class="card"><h2>大家的留言</h2><div id="boardList"></div></div>
@@ -424,7 +435,8 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
         <div class="field"><label for="wishMeal">餐別</label><select id="wishMeal"><option value="lunch">午餐</option><option value="dinner">晚餐</option><option value="drink">飲料</option><option value="other">其他</option></select></div>
       </div>
       <div class="field" style="margin-top:10px"><label for="wishShop">店名</label><input id="wishShop" type="text" maxlength="30" placeholder="例如：鬍鬚張、五十嵐"></div>
-      <div class="field" style="margin-top:10px"><label for="wishNote">備註（選填）</label><input id="wishNote" type="text" maxlength="60" placeholder="例如：想吃滷肉飯"></div>
+      <div class="field" style="margin-top:10px"><label for="wishNote">備註（選填）</label><input id="wishNote" type="text" maxlength="150" placeholder="例如：想吃滷肉飯（也可以貼網址）"></div>
+      <div class="pbarwrap" data-pkey="wishNew"></div>
       <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap"><button id="wishSend" class="primary">許願</button><span id="wishMsg" class="msg" role="status"></span></div>
     </div>
     <div id="wishLists" style="display:flex;flex-direction:column;gap:14px"></div>
@@ -457,7 +469,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div class="card">
       <div class="lgtabs"><button type="button" id="acTabP" aria-pressed="true">待核准<span id="acPcnt" class="cnt" hidden></span></button><button type="button" id="acTabA" aria-pressed="false">已註冊</button></div>
       <div id="acPending"></div>
-      <div id="acActive" hidden style="margin-top:12px"><input type="search" id="acSearch" placeholder="搜尋暱稱或工號" autocomplete="off" style="width:100%"><div id="acList" style="margin-top:8px"></div></div>
+      <div id="acActive" hidden style="margin-top:12px"><datalist id="acOldNames"></datalist><input type="search" id="acSearch" placeholder="搜尋暱稱或工號" autocomplete="off" style="width:100%"><div id="acList" style="margin-top:8px"></div></div>
       <span id="acMsg" class="msg" role="status"></span>
     </div>
   </section>
@@ -580,6 +592,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     </div>
   </section>
   <div id="verTag" class="vertag"></div>
+  <input type="file" id="photoFile" accept="image/*" multiple hidden>
   </div>
 </div>
 
@@ -685,7 +698,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.11-L8-cf";var SHOW_VER="v2.0.1";
+var APP_VERSION="2026.12.11-L9-cf";var SHOW_VER="v2.0.2";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1547,7 +1560,8 @@ function wishCard(w,me){
   var h='<div class="wishrow" style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="pill">'+esc(WMEAL[w.meal]||"")+'</span><strong>'+esc(w.shop)+'</strong>';
   if(w.status==="opened")h+='<span class="pill rpt">已開單</span>';
   h+='</div>';
-  if(w.note)h+='<div class="muted" style="font-size:13px;margin-top:2px">'+esc(w.note)+'</div>';
+  if(w.note)h+='<div class="muted" style="font-size:13px;margin-top:2px;overflow-wrap:anywhere">'+mtxt(w.note)+'</div>';
+  h+=photosHtml(w.photos)+previewHtml(w.preview);
   var others=w.votes.filter(function(v){return nameKey(v)!==nameKey(w.person);});
   h+='<div style="font-size:13px;margin-top:4px"><b>'+esc(w.person)+'</b> 想要</div>';
   h+='<div style="font-size:13px;margin-top:2px" class="muted">'+(others.length?'其他人也想要：'+others.map(esc).join("、")+'（共 '+w.votes.length+' 人）':'還沒有人附議')+'</div>';
@@ -1566,6 +1580,7 @@ function renderWishes(){
   var td=S.wish.today,today=by(function(w){return w.status==="open"&&(w.type==="today"||(w.type==="tomorrow"&&w.date<td));}),tmr=by(function(w){return w.status==="open"&&w.type==="tomorrow"&&w.date>=td;}),later=by(function(w){return w.status==="open"&&w.type==="later";}),done=by(function(w){return w.status==="opened";});
   function sec(t,sub,arr){return '<div class="card"><h2>'+t+'</h2>'+(arr.length?arr.map(function(w){return wishCard(w,me);}).join(""):'<p class="muted" style="margin:0">'+sub+'</p>')+'</div>';}
   box.innerHTML=sec("今天想要","今天還沒有人許願。",today)+sec("明天想要","目前沒有。",tmr)+sec("想吃（喝）但不急","目前沒有。",later)+(done.length?sec("今天已開單","",done):"");
+  observePhotos(box);
 }
 $("#wishSend").addEventListener("click",async function(){
   var el=$("#wishMsg"),name=wishMe(),shop=$("#wishShop").value.trim();
@@ -1573,7 +1588,10 @@ $("#wishSend").addEventListener("click",async function(){
   if(!shop){msg(el,"請輸入店名。","err");return;}
   var btn=this;btn.disabled=true;msg(el,"送出中…");
   try{
-    var r=await call("addWish",name,$("#wishMeal").value,shop,$("#wishNote").value.trim(),$("#wishType").value,location.href.split(/[?#]/)[0]+"#wish");
+    if(S.upN.wishNew){msg(el,"照片還在上傳，請稍等一下。","err");btn.disabled=false;return;}
+    var wph=pendIds("wishNew"),r=await call("addWish",name,$("#wishMeal").value,shop,$("#wishNote").value.trim(),$("#wishType").value,location.href.split(/[?#]/)[0]+"#wish",wph);
+    if(r.merged)wph.forEach(function(x){call("discardPhoto",x).catch(function(){});});
+    S.pend.wishNew=[];renderPhotoBars();
     store("pv_name",r.person||name);
     $("#wishShop").value="";$("#wishNote").value="";
     msg(el,r.merged?"已有人許過同一家，幫你加上「我也要」。":"許願成功！","ok");
@@ -1681,6 +1699,89 @@ document.addEventListener("click",async function(ev){
   if(act==="nmDel"){var id=b.dataset.id;if(nmDelArm!==id){nmDelArm=id;clearTimeout(nmDelTimer);nmDelTimer=setTimeout(function(){nmDelArm="";renderBulletins();},4000);renderBulletins();return;}
     nmDelArm="";try{await call("deleteBulletin",S.pin,id);if(nmEdit===id)nmReset();await loadBulletins();msg($("#nmMsg"),"已刪除。","ok");}catch(e){msg($("#nmMsg"),dbError(e),"err");}}
 });
+/* ---------- 照片與連結預覽 ---------- */
+S.photoOn=false;S.photoChecked=false;S.pend={};S.upN={};S.pcache={};
+var BLANK="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+async function loadPhotoInfo(){if(!S.token||S.photoChecked)return;try{var i=await call("photoInfo");S.photoOn=!!i.enabled;S.photoChecked=true;}catch(e){}renderPhotoBars();}
+function pmsg(key,t,k){msg(key==="wishNew"?$("#wishMsg"):$("#boardMsg"),t,k);}
+function pbarHtml(key){
+  if(!S.photoOn)return "";
+  var arr=S.pend[key]||[],n=arr.length+(S.upN[key]||0);
+  return arr.map(function(p){return '<span class="pth"><img src="'+p.th+'" alt=""><button type="button" data-act="dropPhoto" data-key="'+esc(key)+'" data-id="'+esc(p.id)+'" aria-label="移除照片">✕</button></span>';}).join("")+
+    (S.upN[key]?'<span class="muted" style="font-size:13px">上傳中…</span>':"")+
+    (n<3?'<button type="button" class="ghost" data-act="pickPhoto" data-key="'+esc(key)+'" style="padding:5px 12px">📷 照片</button>':"");
+}
+function renderPhotoBars(){document.querySelectorAll(".pbarwrap").forEach(function(el){el.innerHTML=pbarHtml(el.dataset.pkey);});}
+function readImg(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){URL.revokeObjectURL(u);res(im);};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("讀不到這張照片，請換一張"));};im.src=u;});}
+function shrink(im,max,q){var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",q);}
+async function addPhotos(key,files){
+  var have=(S.pend[key]||[]).length+(S.upN[key]||0),room=3-have;files=[].slice.call(files,0,Math.max(0,room));
+  for(var i=0;i<files.length;i++){
+    S.upN[key]=(S.upN[key]||0)+1;renderPhotoBars();
+    try{
+      var im=await readImg(files[i]),full=shrink(im,1280,0.82),th=shrink(im,360,0.7);
+      var r=await call("uploadPhoto",full,th);(S.pend[key]=S.pend[key]||[]).push({id:r.id,th:th});
+    }catch(e){pmsg(key,dbError(e),"err");}
+    S.upN[key]--;renderPhotoBars();
+  }
+}
+function pendIds(key){return (S.pend[key]||[]).map(function(p){return p.id;});}
+function photosHtml(arr){if(!arr||!arr.length)return "";return '<div class="pgrid">'+arr.map(function(id){return '<img class="ph" data-pid="'+esc(id)+'" alt="照片" src="'+BLANK+'">';}).join("")+'</div>';}
+function previewHtml(pv){if(!pv||!/^https?:\/\//.test(pv.url||""))return "";return '<a class="lpv" href="'+esc(pv.url)+'" target="_blank" rel="noopener noreferrer">'+(pv.image?'<img src="'+esc(pv.image)+'" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="this.remove()">':"")+'<span class="lpt"><b>'+esc(pv.title||"")+'</b><span class="muted">'+esc(pv.site||"")+'</span></span></a>';}
+async function getPhotoData(id,thumb){var k=(thumb?"t":"f")+id;if(S.pcache[k])return S.pcache[k];var r=await call("getPhoto",id,!!thumb);S.pcache[k]="data:image/jpeg;base64,"+r.data;return S.pcache[k];}
+var phObs=null;
+function loadThumb(img){if(img.dataset.done)return;img.dataset.done="1";getPhotoData(img.dataset.pid,true).then(function(u){img.src=u;}).catch(function(){img.alt="（照片已刪除）";});}
+function observePhotos(root){
+  var list=(root||document).querySelectorAll("img.ph[data-pid]:not([data-done])");
+  if(!("IntersectionObserver" in window)){list.forEach(loadThumb);return;}
+  if(!phObs)phObs=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){phObs.unobserve(e.target);loadThumb(e.target);}});},{rootMargin:"200px"});
+  list.forEach(function(i){phObs.observe(i);});
+}
+function openLightbox(id,th){
+  var lb=document.createElement("div");lb.id="lightbox";lb.innerHTML='<img alt="照片" src="'+th+'">';
+  lb.addEventListener("click",function(){lb.remove();});document.body.appendChild(lb);
+  getPhotoData(id,false).then(function(u){var im=lb.querySelector("img");if(im)im.src=u;}).catch(function(){});
+}
+$("#photoFile").addEventListener("change",function(){var key=S.pickKey,f=[].slice.call(this.files);this.value="";if(key&&f.length)addPhotos(key,f);});
+document.addEventListener("click",function(ev){
+  var im=ev.target.closest&&ev.target.closest("img.ph");
+  if(im&&im.dataset.pid&&im.src&&im.src!==BLANK){openLightbox(im.dataset.pid,im.src);return;}
+  var b=ev.target.closest("button");if(!b)return;
+  if(b.dataset.act==="pickPhoto"){S.pickKey=b.dataset.key;$("#photoFile").click();return;}
+  if(b.dataset.act==="dropPhoto"){var key=b.dataset.key,id=b.dataset.id;S.pend[key]=(S.pend[key]||[]).filter(function(p){return p.id!==id;});renderPhotoBars();call("discardPhoto",id).catch(function(){});}
+});
+/* ---------- @ 提到某人 ---------- */
+S.mnicks=[];
+async function loadMN(){if(!S.token||S.mnicks.length)return;try{S.mnicks=(await call("getMentionList")).nicks||[];}catch(e){}}
+function reEsc(x){return x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+function mtxt(t){
+  var h=esc(t),re=null;
+  if(S.mnicks.length){var ns=S.mnicks.slice().sort(function(x,y){return y.length-x.length;}).map(function(n){return reEsc(esc(n));});try{re=new RegExp("@("+ns.join("|")+")","gi");}catch(e){}}
+  return h.split(/(https?:\/\/[\x21-\x7e]+)/g).map(function(seg,i){
+    if(i%2){var m=/^(.*?)([.,;:!?)]*)$/.exec(seg),u=m[1];return '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+m[2];}
+    return re?seg.replace(re,function(x){return '<span class="mt">'+x+'</span>';}):seg;
+  }).join("");
+}
+var mnPop=null,mnEl=null;
+function mnHide(){if(mnPop){mnPop.remove();mnPop=null;}mnEl=null;}
+function mnPick(nick){
+  if(!mnEl)return;var el=mnEl,v=el.value,pos=el.selectionStart||v.length,before=v.slice(0,pos).replace(/@[^\s@]{0,12}$/,"@"+nick+" ");
+  el.value=before+v.slice(pos);el.focus();try{el.setSelectionRange(before.length,before.length);}catch(e){}mnHide();
+}
+document.addEventListener("input",function(ev){
+  var el=ev.target;if(!el.matches||!el.matches("#boardText,.bri")||!S.mnicks.length){return;}
+  var pos=el.selectionStart||0,m=/(^|\s)@([^\s@]{0,12})$/.exec(el.value.slice(0,pos));
+  if(!m){mnHide();return;}
+  var q=m[2].toLowerCase(),list=S.mnicks.filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0;}).slice(0,6);
+  if(!list.length){mnHide();return;}
+  mnHide();mnEl=el;mnPop=document.createElement("div");mnPop.className="mnpop";
+  mnPop.innerHTML=list.map(function(n){return '<button type="button" data-nick="'+esc(n)+'">@'+esc(n)+'</button>';}).join("");
+  var r=el.getBoundingClientRect();mnPop.style.left=(r.left+window.scrollX)+"px";mnPop.style.top=(r.bottom+window.scrollY+4)+"px";
+  mnPop.addEventListener("pointerdown",function(e){var b=e.target.closest("button");if(!b)return;e.preventDefault();mnPick(b.dataset.nick);});
+  document.body.appendChild(mnPop);
+});
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape")mnHide();});
+document.addEventListener("pointerdown",function(ev){if(mnPop&&!ev.target.closest(".mnpop")&&ev.target!==mnEl)mnHide();});
 /* ---------- 留言板 ---------- */
 var BCAT={status:"使用狀況",idea:"修改建議",other:"其他"},boardCat="status",boardDelArm="",boardDelTimer=null,boardBusy=false;S.board=null;
 function boardMe(){if(S.me&&S.me.nick)return S.me.nick;var v=$("#boardName").value;return v===NEWNAME?$("#boardNameIn").value.trim():v;}
@@ -1694,34 +1795,56 @@ function fmtMsgTime(ms){var d=new Date(ms),t=pad2(d.getHours())+":"+pad2(d.getMi
 async function loadBoard(){
   renderBoardNames();
   try{S.board=await call("getBoard");}catch(e){if(!S.board)msg($("#boardMsg"),dbError(e),"err");}
+  await loadMN();
   renderBoard();
 }
-S.replyOpen={};
+S.replyOpen={};S.replyPre={};S.repOpen={};
 function renderBoard(){
   var box=$("#boardList");if(!S.board){box.innerHTML="";return;}
   var L=S.board.messages,meK=S.me?nameKey(S.me.nick):"";
   box.innerHTML=L.length?L.map(function(m){
     var mine=!!meK&&nameKey(m.person)===meK,reps=m.replies||[];
-    var h='<div class="bmsg"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>'+esc(m.person)+'</strong><span class="pill">'+esc(BCAT[m.cat]||"")+'</span><span class="muted" style="font-size:12px">'+fmtMsgTime(m.at)+'</span></div><div class="btxt">'+esc(m.text)+'</div>';
-    h+=reps.map(function(r){
-      var rm=!!meK&&nameKey(r.person)===meK,can=S.admin||rm,arm=boardDelArm==="r:"+r.id;
-      return '<div class="breply"><b>'+esc(r.person)+'</b> <span class="muted" style="font-size:12px">'+(r.at?fmtMsgTime(r.at):"")+'</span><br>'+esc(r.text)+(can?'<div style="margin-top:6px"><button type="button" class="ghost danger" data-act="boardDelReply" data-id="'+esc(r.id)+'" style="padding:3px 10px;font-size:12px">'+(arm?"再按一次確認刪除":"刪除回覆")+'</button></div>':"")+'</div>';
-    }).join("");
+    var h='<div class="bmsg"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>'+esc(m.person)+'</strong><span class="pill">'+esc(BCAT[m.cat]||"")+'</span><span class="muted" style="font-size:12px">'+fmtMsgTime(m.at)+'</span></div><div class="btxt">'+mtxt(m.text)+'</div>'+photosHtml(m.photos)+previewHtml(m.preview);
+    var kids={},tops=[];reps.forEach(function(r){if(r.parent)(kids[r.parent]=kids[r.parent]||[]).push(r);else tops.push(r);});
+    function inp(m,key,pid,top,pre){return '<div><div style="display:flex;gap:6px;margin-top:8px"><input type="text" class="bri" data-id="'+esc(m.id)+'" data-key="'+esc(key)+'" data-pid="'+esc(pid)+'" data-top="'+esc(top)+'" maxlength="300" value="'+esc(pre||"")+'" placeholder="寫下你的回覆…（輸入 @ 可提到某人）" style="flex:1 1 140px;min-width:0"><button type="button" class="primary" data-act="boardReplySend" data-id="'+esc(m.id)+'" data-key="'+esc(key)+'" data-pid="'+esc(pid)+'" data-top="'+esc(top)+'" style="padding:8px 14px">送出</button></div><div class="pbarwrap" data-pkey="'+esc(key)+'"></div></div>';}
+    function rep(r,top,isKid){
+      var rm=!!meK&&nameKey(r.person)===meK,can=S.admin||rm,arm=boardDelArm==="r:"+r.id,leg=!!r.legacy;
+      var t='<div class="breply'+(isKid?' bkid':'')+'"><b>'+esc(r.person)+'</b> <span class="muted" style="font-size:12px">'+(r.at?fmtMsgTime(r.at):"")+'</span><br>'+mtxt(r.text)+photosHtml(r.photos)+previewHtml(r.preview);
+      if(S.me){
+        t+='<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">';
+        if(!leg)t+='<button type="button" class="ghost" data-act="boardReplyOpen" data-id="'+esc(m.id)+'" data-key="'+esc(r.id)+'" data-pid="'+esc(r.id)+'" data-top="'+esc(top)+'" data-pre="'+(isKid?esc("@"+r.person+" "):"")+'" style="padding:3px 10px;font-size:12px">'+(S.replyOpen[r.id]?"收起":"回覆")+'</button>';
+        if(can)t+='<button type="button" class="ghost danger" data-act="boardDelReply" data-id="'+esc(r.id)+'" style="padding:3px 10px;font-size:12px">'+(arm?"再按一次確認刪除":"刪除回覆")+'</button>';
+        t+='</div>';
+        if(S.replyOpen[r.id])t+=inp(m,r.id,r.id,top,S.replyPre[r.id]);
+      }
+      return t+'</div>';
+    }
+    function sub(r){
+      var ks=kids[r.id]||[];if(!ks.length)return "";
+      if(!S.repOpen[r.id])return '<button type="button" class="blink" data-act="boardToggle" data-key="'+esc(r.id)+'">查看 '+ks.length+' 則回覆</button>';
+      return '<div class="bkids">'+ks.map(function(k){return rep(k,r.id,true);}).join("")+'</div><button type="button" class="blink" data-act="boardToggle" data-key="'+esc(r.id)+'">收起回覆</button>';
+    }
+    if(reps.length){
+      if(!S.repOpen[m.id])h+='<button type="button" class="blink" data-act="boardToggle" data-key="'+esc(m.id)+'">查看 '+reps.length+' 則回覆</button>';
+      else h+=tops.map(function(r){return rep(r,r.id,false)+sub(r);}).join("")+'<button type="button" class="blink" data-act="boardToggle" data-key="'+esc(m.id)+'">收起回覆</button>';
+    }
     if(S.me){
-      h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="ghost" data-act="boardReplyOpen" data-id="'+esc(m.id)+'" style="padding:5px 12px">'+(S.replyOpen[m.id]?"收起":"回覆")+'</button>';
+      h+='<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="ghost" data-act="boardReplyOpen" data-id="'+esc(m.id)+'" data-key="'+esc(m.id)+'" data-pid="" data-top="" data-pre="" style="padding:5px 12px">'+(S.replyOpen[m.id]?"收起":"回覆")+'</button>';
       if(S.admin||mine)h+='<button type="button" class="ghost danger" data-act="boardDel" data-id="'+esc(m.id)+'" style="padding:5px 12px">'+(boardDelArm===m.id?"再按一次確認刪除":"刪除留言")+'</button>';
       h+='</div>';
-      if(S.replyOpen[m.id])h+='<div style="display:flex;gap:6px;margin-top:8px"><input type="text" class="bri" data-id="'+esc(m.id)+'" maxlength="300" placeholder="寫下你的回覆…" style="flex:1 1 140px;min-width:0"><button type="button" class="primary" data-act="boardReplySend" data-id="'+esc(m.id)+'" style="padding:8px 14px">送出</button></div>';
+      if(S.replyOpen[m.id])h+=inp(m,m.id,"","","");
     }
     return h+'</div>';
   }).join(""):'<p class="muted" style="margin:0">還沒有留言，來當第一個吧！</p>';
+  renderPhotoBars();observePhotos(box);
 }
 $("#boardSend").addEventListener("click",async function(){
   var el=$("#boardMsg"),name=boardMe(),text=$("#boardText").value.trim();
   if(!name){msg(el,"請先選擇你的姓名。","err");return;}
-  if(!text){msg(el,"請寫下留言內容。","err");return;}
+  if(!text&&!pendIds("boardNew").length){msg(el,"請寫下留言內容。","err");return;}
+  if(S.upN.boardNew){msg(el,"照片還在上傳，請稍等一下。","err");return;}
   var btn=this;btn.disabled=true;msg(el,"送出中…");
-  try{var r=await call("addMessage",name,boardCat,text,location.href.split(/[?#]/)[0]+"#board");store("pv_name",r.person||name);$("#boardText").value="";msg(el,"留言已送出，謝謝你的回饋！","ok");await loadBoard();}
+  try{var r=await call("addMessage",name,boardCat,text,location.href.split(/[?#]/)[0]+"#board",pendIds("boardNew"));store("pv_name",r.person||name);$("#boardText").value="";S.pend.boardNew=[];renderPhotoBars();msg(el,"留言已送出，謝謝你的回饋！","ok");await loadBoard();}
   catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;
 });
@@ -1729,12 +1852,14 @@ document.addEventListener("click",function(ev){var b=ev.target.closest("button")
 document.addEventListener("click",async function(ev){
   var b=ev.target.closest("button");if(!b)return;var act=b.dataset.act;if(!act||act.indexOf("board")!==0)return;var el=$("#boardMsg"),id=b.dataset.id;
   if(act==="boardCat"){boardCat=b.dataset.v;document.querySelectorAll("#boardCats button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});return;}
-  if(act==="boardReplyOpen"){S.replyOpen[id]=!S.replyOpen[id];renderBoard();if(S.replyOpen[id]){var i0=document.querySelector('.bri[data-id="'+id+'"]');if(i0)i0.focus();}return;}
+  if(act==="boardToggle"){S.repOpen[b.dataset.key]=!S.repOpen[b.dataset.key];renderBoard();return;}
+  if(act==="boardReplyOpen"){var key=b.dataset.key;S.replyOpen[key]=!S.replyOpen[key];S.replyPre[key]=b.dataset.pre||"";renderBoard();if(S.replyOpen[key]){var i0=document.querySelector('.bri[data-key="'+key+'"]');if(i0){i0.focus();try{i0.setSelectionRange(i0.value.length,i0.value.length);}catch(e){}}}return;}
   if(act==="boardReplySend"){
-    var inp=document.querySelector('.bri[data-id="'+id+'"]');if(!inp)return;
-    if(!inp.value.trim()){msg(el,"請寫下回覆內容。","err");return;}
+    var key2=b.dataset.key,inp=document.querySelector('.bri[data-key="'+key2+'"]');if(!inp)return;
+    if(!inp.value.trim()&&!pendIds(key2).length){msg(el,"請寫下回覆內容。","err");return;}
+    if(S.upN[key2]){msg(el,"照片還在上傳，請稍等一下。","err");return;}
     b.disabled=true;
-    try{await call("addReply",id,inp.value,location.href.split(/[?#]/)[0]+"#board");S.replyOpen[id]=false;msg(el,"");await loadBoard();}catch(e){b.disabled=false;msg(el,dbError(e),"err");}
+    try{await call("addReply",id,inp.value,location.href.split(/[?#]/)[0]+"#board",b.dataset.pid||"",pendIds(key2));S.pend[key2]=[];S.replyOpen[key2]=false;S.repOpen[id]=true;if(b.dataset.top)S.repOpen[b.dataset.top]=true;msg(el,"");await loadBoard();}catch(e){b.disabled=false;msg(el,dbError(e),"err");}
     return;
   }
   if(act==="boardDel"||act==="boardDelReply"){
@@ -1910,7 +2035,7 @@ var ROLE_TXT={owner:"主管理員",host:"開團者",viewer:"唯讀管理員",use
 function plainUser(){return !!S.me&&!S.admin&&!S.viewer;}
 function applyMe(me){
   S.me=me||null;S.admin=!!me&&me.role==="owner";S.viewer=!!me&&me.role==="viewer";S.pin=S.token;
-  setAdminTabs(S.admin,S.viewer);renderVer();
+  setAdminTabs(S.admin,S.viewer);renderVer();if(me){loadMN().then(function(){if(S.board)renderBoard();});loadPhotoInfo();}
   $("#meBtn").hidden=!me;$("#bellBtn").hidden=!me;
   if(me){$("#meBtn").textContent=me.nick;$("#acWho").innerHTML="<b>"+esc(me.nick)+"</b>　工號 "+esc(me.code)+"　<span class=\"rolebadge"+(me.role==="owner"?" owner":"")+"\">"+esc(ROLE_TXT[me.role]||"")+"</span>";$("#whoNick").textContent=me.nick;}
   else $("#acctCard").hidden=true;
@@ -1944,7 +2069,7 @@ $("#lgBack").addEventListener("click",function(){showLogin();});
 function normCodeIn(v){return String(v||"").trim().toUpperCase();}
 async function doLogin(){
   var code=normCodeIn($("#lgCode").value),pin=$("#lgPin").value.trim(),btn=$("#lgGo");
-  if(!/^C\d{3}$/.test(code)){msg($("#lgMsg"),"工號是 C 加 3 位數字，例如 C123","err");return;}
+  if(!/^C(\d{3}|\d{5})$/.test(code)){msg($("#lgMsg"),"工號是 C 加 3 位或 5 位數字，例如 C123 或 C01000","err");return;}
   if(!/^\d{4,8}$/.test(pin)){msg($("#lgMsg"),"PIN 是 4～8 位數字","err");return;}
   btn.disabled=true;msg($("#lgMsg"),"登入中…");
   try{
@@ -1962,7 +2087,7 @@ $("#lgPin").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();
 $("#lgCode").addEventListener("keydown",function(e){if(e.key==="Enter")$("#lgPin").focus();});
 $("#rgGo").addEventListener("click",async function(){
   var code=normCodeIn($("#rgCode").value),nick=$("#rgNick").value.trim(),p1=$("#rgPin").value.trim(),p2=$("#rgPin2").value.trim(),m=$("#rgMsg"),btn=this;
-  if(!/^C\d{3}$/.test(code)){msg(m,"工號是 C 加 3 位數字，例如 C123","err");return;}
+  if(!/^C(\d{3}|\d{5})$/.test(code)){msg(m,"工號是 C 加 3 位或 5 位數字，例如 C123 或 C01000","err");return;}
   if(!nick){msg(m,"請輸入暱稱","err");return;}
   if(!/^\d{4,8}$/.test(p1)){msg(m,"PIN 要是 4～8 位數字","err");return;}
   if(p1!==p2){msg(m,"兩次輸入的 PIN 不一樣","err");return;}
@@ -2083,6 +2208,7 @@ function renderAccounts(){
   }).join(""):'<p class="muted" style="margin:12px 0 0">目前沒有待核准的申請。</p>';
   var q=AC.q.trim().toLowerCase();
   var list=d.active.filter(function(a){return !q||a.nick.toLowerCase().indexOf(q)>=0||a.code.toLowerCase().indexOf(q)>=0;});
+  try{$("#acOldNames").innerHTML=nameList().map(function(n){return '<option value="'+esc(n)+'">';}).join("");}catch(e){}
   $("#acList").innerHTML=list.length?list.map(function(a){
     var off=a.status==="disabled",owner=a.role==="owner";
     var roleOpts=["host","viewer","user"].map(function(r){return '<option value="'+r+'"'+(a.role===r?" selected":"")+'>'+ROLE_TXT[r]+'</option>';}).join("");
@@ -2092,7 +2218,8 @@ function renderAccounts(){
       '<div class="acact"><button type="button" class="ghost" data-act="acreset">重設 PIN</button><button type="button" class="ghost" data-act="aclogout">登出所有裝置</button>'+(a.locked?'<button type="button" class="ghost" data-act="acunlock">解除鎖定</button>':"")+
       '<button type="button" class="ghost danger" data-act="'+(off?"acenable":"acdisable")+'">'+(off?"恢復帳號":"停用")+'</button></div>'+
       '<div class="row" style="align-items:flex-end;gap:8px"><div class="field" style="flex:1 1 120px"><label>角色</label><select data-role="role">'+roleOpts+'</select></div>'+
-      '<div class="field" style="flex:1 1 140px"><label>暱稱</label><input type="text" maxlength="12" data-role="nick" value="'+esc(a.nick)+'"></div><button type="button" class="ghost" data-act="acnick" style="flex:0 0 auto">改暱稱</button></div>')+
+      '<div class="field" style="flex:1 1 140px"><label>暱稱</label><input type="text" maxlength="12" data-role="nick" value="'+esc(a.nick)+'"></div><button type="button" class="ghost" data-act="acnick" style="flex:0 0 auto">改暱稱</button></div>'+
+      '<div class="row" style="align-items:flex-end;gap:8px;margin-top:8px"><div class="field" style="flex:1 1 200px"><label>連結舊資料名字（舊系統用的名字，留空＝取消連結）</label><input type="text" maxlength="20" data-role="alias" list="acOldNames" value="'+esc(a.alias||"")+'" placeholder="例如：明妍"></div><button type="button" class="ghost" data-act="acalias" style="flex:0 0 auto">儲存連結</button></div>')+
       '<div class="acres"></div></div></details>';
   }).join(""):'<p class="muted" style="margin:12px 0 0">沒有符合的帳號。</p>';
 }
@@ -2131,6 +2258,7 @@ $("#tab-acct").addEventListener("click",async function(ev){
     if(act==="acunlock"){await call("unlockAccount",S.pin,code);msg(res,"已解除鎖定","ok");await loadAccounts();return;}
     if(act==="acdisable"){if(!armBtn(b,"確定停用？"))return;await call("setAccountDisabled",S.pin,code,true);await loadAccounts();return;}
     if(act==="acenable"){await call("setAccountDisabled",S.pin,code,false);await loadAccounts();return;}
+    if(act==="acalias"){var av=card.querySelector('[data-role="alias"]').value;await call("setAccountAlias",S.pin,code,av);msg(res,av.trim()?"已連結舊名字「"+av.trim()+"」，舊的訂單與未結清會合併到這個帳號":"已取消連結","ok");await loadAccounts();return;}
     if(act==="acnick"){var nv=card.querySelector('[data-role="nick"]').value;await call("setAccountNick",S.pin,code,nv);msg(res,"暱稱已更新","ok");await loadAccounts();return;}
   }catch(e){b.disabled=false;msg(res||top,dbError(e),"err");}
 });
