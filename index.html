@@ -1709,7 +1709,7 @@ function pbarHtml(key){
   var arr=S.pend[key]||[],n=arr.length+(S.upN[key]||0);
   return arr.map(function(p){return '<span class="pth"><img src="'+p.th+'" alt=""><button type="button" data-act="dropPhoto" data-key="'+esc(key)+'" data-id="'+esc(p.id)+'" aria-label="移除照片">✕</button></span>';}).join("")+
     (S.upN[key]?'<span class="muted" style="font-size:13px">上傳中…</span>':"")+
-    (n<3?'<button type="button" class="ghost" data-act="pickPhoto" data-key="'+esc(key)+'" style="padding:5px 12px">📷 照片</button>':"");
+    (n<3?'<button type="button" class="ghost" data-act="pickPhoto" data-key="'+esc(key)+'" style="padding:5px 12px;display:inline-flex;align-items:center;gap:6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>照片</button>':"");
 }
 function renderPhotoBars(){document.querySelectorAll(".pbarwrap").forEach(function(el){el.innerHTML=pbarHtml(el.dataset.pkey);});}
 function readImg(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){URL.revokeObjectURL(u);res(im);};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error("讀不到這張照片，請換一張"));};im.src=u;});}
