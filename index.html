@@ -457,7 +457,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div class="card">
       <div class="lgtabs"><button type="button" id="acTabP" aria-pressed="true">待核准<span id="acPcnt" class="cnt" hidden></span></button><button type="button" id="acTabA" aria-pressed="false">已註冊</button></div>
       <div id="acPending"></div>
-      <div id="acActive" hidden style="margin-top:12px"><input type="search" id="acSearch" placeholder="搜尋暱稱或工號" autocomplete="off" style="width:100%"><div id="acList" style="margin-top:8px"></div></div>
+      <div id="acActive" hidden style="margin-top:12px"><datalist id="acOldNames"></datalist><input type="search" id="acSearch" placeholder="搜尋暱稱或工號" autocomplete="off" style="width:100%"><div id="acList" style="margin-top:8px"></div></div>
       <span id="acMsg" class="msg" role="status"></span>
     </div>
   </section>
@@ -2083,6 +2083,7 @@ function renderAccounts(){
   }).join(""):'<p class="muted" style="margin:12px 0 0">目前沒有待核准的申請。</p>';
   var q=AC.q.trim().toLowerCase();
   var list=d.active.filter(function(a){return !q||a.nick.toLowerCase().indexOf(q)>=0||a.code.toLowerCase().indexOf(q)>=0;});
+  try{$("#acOldNames").innerHTML=nameList().map(function(n){return '<option value="'+esc(n)+'">';}).join("");}catch(e){}
   $("#acList").innerHTML=list.length?list.map(function(a){
     var off=a.status==="disabled",owner=a.role==="owner";
     var roleOpts=["host","viewer","user"].map(function(r){return '<option value="'+r+'"'+(a.role===r?" selected":"")+'>'+ROLE_TXT[r]+'</option>';}).join("");
@@ -2092,7 +2093,8 @@ function renderAccounts(){
       '<div class="acact"><button type="button" class="ghost" data-act="acreset">重設 PIN</button><button type="button" class="ghost" data-act="aclogout">登出所有裝置</button>'+(a.locked?'<button type="button" class="ghost" data-act="acunlock">解除鎖定</button>':"")+
       '<button type="button" class="ghost danger" data-act="'+(off?"acenable":"acdisable")+'">'+(off?"恢復帳號":"停用")+'</button></div>'+
       '<div class="row" style="align-items:flex-end;gap:8px"><div class="field" style="flex:1 1 120px"><label>角色</label><select data-role="role">'+roleOpts+'</select></div>'+
-      '<div class="field" style="flex:1 1 140px"><label>暱稱</label><input type="text" maxlength="12" data-role="nick" value="'+esc(a.nick)+'"></div><button type="button" class="ghost" data-act="acnick" style="flex:0 0 auto">改暱稱</button></div>')+
+      '<div class="field" style="flex:1 1 140px"><label>暱稱</label><input type="text" maxlength="12" data-role="nick" value="'+esc(a.nick)+'"></div><button type="button" class="ghost" data-act="acnick" style="flex:0 0 auto">改暱稱</button></div>'+
+      '<div class="row" style="align-items:flex-end;gap:8px;margin-top:8px"><div class="field" style="flex:1 1 200px"><label>連結舊資料名字（舊系統用的名字，留空＝取消連結）</label><input type="text" maxlength="20" data-role="alias" list="acOldNames" value="'+esc(a.alias||"")+'" placeholder="例如：明妍"></div><button type="button" class="ghost" data-act="acalias" style="flex:0 0 auto">儲存連結</button></div>')+
       '<div class="acres"></div></div></details>';
   }).join(""):'<p class="muted" style="margin:12px 0 0">沒有符合的帳號。</p>';
 }
@@ -2131,6 +2133,7 @@ $("#tab-acct").addEventListener("click",async function(ev){
     if(act==="acunlock"){await call("unlockAccount",S.pin,code);msg(res,"已解除鎖定","ok");await loadAccounts();return;}
     if(act==="acdisable"){if(!armBtn(b,"確定停用？"))return;await call("setAccountDisabled",S.pin,code,true);await loadAccounts();return;}
     if(act==="acenable"){await call("setAccountDisabled",S.pin,code,false);await loadAccounts();return;}
+    if(act==="acalias"){var av=card.querySelector('[data-role="alias"]').value;await call("setAccountAlias",S.pin,code,av);msg(res,av.trim()?"已連結舊名字「"+av.trim()+"」，舊的訂單與未結清會合併到這個帳號":"已取消連結","ok");await loadAccounts();return;}
     if(act==="acnick"){var nv=card.querySelector('[data-role="nick"]').value;await call("setAccountNick",S.pin,code,nv);msg(res,"暱稱已更新","ok");await loadAccounts();return;}
   }catch(e){b.disabled=false;msg(res||top,dbError(e),"err");}
 });
