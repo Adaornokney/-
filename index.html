@@ -422,7 +422,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <h2>交流區</h2>
       <p class="muted" style="margin:0 0 10px">使用上遇到問題、想要新功能、想評價餐廳，都可以在這裡留言，管理員會看到並回覆。</p>
       <div class="chips" id="boardCats" role="group" aria-label="留言類別"><button type="button" data-act="boardCat" data-v="review" aria-pressed="true">餐廳評價</button><button type="button" data-act="boardCat" data-v="status" aria-pressed="false">使用狀況</button><button type="button" data-act="boardCat" data-v="idea" aria-pressed="false">修改建議</button><button type="button" data-act="boardCat" data-v="other" aria-pressed="false">其他</button></div>
-      <div id="revBox" style="margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fffaf0"><div class="field"><label for="boardShop">餐廳名稱</label><input id="boardShop" type="text" maxlength="30" placeholder="例如：悟饕池上飯包"></div><div class="muted" style="font-size:13px;margin:10px 0 4px">這間餐廳你給幾顆星？</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="boardStars"></span><b id="boardStarTxt" style="font-size:15px;color:#b7791f;white-space:nowrap"></b></div><div class="muted" style="font-size:12px;margin-top:4px">點星星選 1～5 顆，再點同一顆可取消</div></div>
+      <div id="revBox" style="margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fffaf0"><div class="field"><label for="boardShop">餐廳名稱</label><input id="boardShop" type="text" maxlength="30" list="shopList" autocomplete="off" placeholder="點下方選最近訂過的，或自己輸入"><datalist id="shopList"></datalist><div id="shopChips" class="chips" style="margin-top:8px"></div></div><div class="muted" style="font-size:13px;margin:10px 0 4px">這間餐廳你給幾顆星？</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="boardStars"></span><b id="boardStarTxt" style="font-size:15px;color:#b7791f;white-space:nowrap"></b></div><div class="muted" style="font-size:12px;margin-top:4px">點星星選 1～5 顆，再點同一顆可取消</div></div>
       <div class="field" style="margin-top:10px"><label for="boardText">留言內容</label><textarea id="boardText" maxlength="300" rows="3" placeholder="寫下這家餐廳的評價（口味、份量、推不推薦…），也可以附照片或網址"></textarea></div>
       <div class="field" id="boardNameField" style="margin-top:10px"><label for="boardName">你的姓名</label><select id="boardName"></select><input id="boardNameIn" type="text" maxlength="20" placeholder="輸入你的姓名" style="margin-top:6px" hidden></div>
       <div class="pbarwrap" data-pkey="boardNew"></div>
@@ -704,7 +704,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.13-L12-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.13-L13-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1808,10 +1808,23 @@ document.addEventListener("pointerdown",function(ev){if(mnPop&&!ev.target.closes
 /* ---------- 交流區 ---------- */
 var BCAT={status:"使用狀況",idea:"修改建議",review:"餐廳評價",other:"其他"},BPH={review:"寫下這家餐廳的評價（口味、份量、推不推薦…），也可以附照片或網址",def:"寫下你遇到的問題，或希望新增的功能…"},boardCat="review",boardRating=0,boardDelArm="",boardDelTimer=null,boardBusy=false;S.board=null;
 function boardMe(){if(S.me&&S.me.nick)return S.me.nick;var v=$("#boardName").value;return v===NEWNAME?$("#boardNameIn").value.trim():v;}
+S.recentShops=null;
+async function loadRecentShops(){
+  if(!S.token)return;
+  try{var L=await call("getMyOrders");L.sort(function(a,b){return (b.ts||0)-(a.ts||0);});var seen={},out=[];L.slice(0,6).forEach(function(o){if(o.shop&&!seen[o.shop]){seen[o.shop]=1;out.push(o.shop);}});S.recentShops=out;}catch(e){S.recentShops=S.recentShops||[];}
+  renderShopChips();
+}
+function renderShopChips(){
+  var L=S.recentShops||[],c=$("#shopChips"),d=$("#shopList");if(!c)return;
+  if(d)d.innerHTML=L.map(function(n){return '<option value="'+esc(n)+'"></option>';}).join("");
+  var cur=($("#boardShop")||{}).value||"";
+  c.innerHTML=L.length?'<span class="muted" style="font-size:12px;align-self:center">最近訂過：</span>'+L.map(function(n){return '<button type="button" data-act="boardShop" data-v="'+esc(n)+'" aria-pressed="'+(n===cur?"true":"false")+'">'+esc(n)+'</button>';}).join(""):"";
+}
 var STAR_TXT=["","很不推薦","普通偏差","普通","很推薦","超級推薦"];
 function starsHtml(n,sz){return '<span style="font-size:'+sz+'px;letter-spacing:2px;color:#f5a623">'+"★".repeat(n)+'</span><span style="font-size:'+sz+'px;letter-spacing:2px;color:#d3dbe8">'+"★".repeat(5-n)+'</span>';}
 function renderBoardForm(){
   var rv=boardCat==="review";$("#revBox").hidden=!rv;
+  renderShopChips();
   var b=$("#boardStars");if(!b)return;
   var h="";for(var i=1;i<=5;i++)h+='<button type="button" data-act="boardStar" data-v="'+i+'" aria-label="'+i+' 顆星" style="all:unset;cursor:pointer;font-size:38px;line-height:1;padding:0 2px;color:'+(i<=boardRating?"#f5a623":"#d3dbe8")+'">★</button>';
   b.innerHTML=h;$("#boardStarTxt").textContent=boardRating?boardRating+" 顆・"+STAR_TXT[boardRating]:"";
@@ -1824,7 +1837,7 @@ function renderBoardNames(){
 $("#boardName").addEventListener("change",function(){$("#boardNameIn").hidden=this.value!==NEWNAME;if(this.value&&this.value!==NEWNAME)store("pv_name",this.value);});
 function fmtMsgTime(ms){var d=new Date(ms),t=pad2(d.getHours())+":"+pad2(d.getMinutes());return d.toDateString()===new Date().toDateString()?"今天 "+t:pad2(d.getMonth()+1)+"/"+pad2(d.getDate())+" "+t;}
 async function loadBoard(){
-  renderBoardNames();renderBoardForm();
+  renderBoardNames();renderBoardForm();loadRecentShops();
   try{S.board=await call("getBoard");}catch(e){if(!S.board)msg($("#boardMsg"),dbError(e),"err");}
   await loadMN();
   renderBoard();
@@ -1876,13 +1889,14 @@ $("#boardSend").addEventListener("click",async function(){
   if(boardCat==="review"){if(!$("#boardShop").value.trim()){msg(el,"請填寫餐廳名稱。","err");return;}if(!boardRating){msg(el,"請點選 1～5 顆星。","err");return;}}
   if(S.upN.boardNew){msg(el,"照片還在上傳，請稍等一下。","err");return;}
   var btn=this;btn.disabled=true;msg(el,"送出中…");
-  try{var r=await call("addMessage",name,boardCat,text,location.href.split(/[?#]/)[0]+"#board",pendIds("boardNew"),boardRating,$("#boardShop").value.trim());store("pv_name",r.person||name);$("#boardText").value="";$("#boardShop").value="";boardRating=0;renderBoardForm();S.pend.boardNew=[];renderPhotoBars();msg(el,"留言已送出，謝謝你的回饋！","ok");await loadBoard();}
+  try{var r=await call("addMessage",name,boardCat,text,location.href.split(/[?#]/)[0]+"#board",pendIds("boardNew"),boardRating,$("#boardShop").value.trim());store("pv_name",r.person||name);$("#boardText").value="";$("#boardShop").value="";boardRating=0;renderBoardForm();loadRecentShops();S.pend.boardNew=[];renderPhotoBars();msg(el,"留言已送出，謝謝你的回饋！","ok");await loadBoard();}
   catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;
 });
 document.addEventListener("click",function(ev){var b=ev.target.closest("button");if(b&&b.dataset.act==="selMenu"){selectMenu(b.dataset.key);renderAll();}});
 document.addEventListener("click",async function(ev){
   var b=ev.target.closest("button");if(!b)return;var act=b.dataset.act;if(!act||act.indexOf("board")!==0)return;var el=$("#boardMsg"),id=b.dataset.id;
+  if(act==="boardShop"){$("#boardShop").value=b.dataset.v;renderShopChips();return;}
   if(act==="boardStar"){var v=Number(b.dataset.v);boardRating=boardRating===v?0:v;renderBoardForm();return;}
   if(act==="boardCat"){boardCat=b.dataset.v;renderBoardForm();$("#boardText").placeholder=BPH[boardCat]||BPH.def;document.querySelectorAll("#boardCats button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});return;}
   if(act==="boardToggle"){S.repOpen[b.dataset.key]=!S.repOpen[b.dataset.key];renderBoard();return;}
