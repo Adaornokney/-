@@ -226,7 +226,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .tempbox{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-weight:700;line-height:1.6}
 .hbadge{position:absolute;top:6px;right:10px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
 .hmini{position:relative}
-#menuInfo.folded #extendRow,#menuInfo.folded #shareRow,#menuInfo.folded #arriveRow,#menuInfo.folded #arriveBox,#menuInfo.folded #menuField{display:none!important}
+#menuInfo.folded #extendRow,#menuInfo.folded #shareRow,#menuInfo.folded #arriveRow,#menuInfo.folded #arriveBox,#menuInfo.folded #delRow,#menuInfo.folded #menuField{display:none!important}
 </style>
 <script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
@@ -306,6 +306,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="primary" id="arriveGo">確認通知</button><button type="button" class="ghost" id="arriveCancel">取消</button></div>
     <span id="arriveMsg" class="msg" role="status"></span>
   </div>
+  <div id="delRow" class="sharerow" hidden><button type="button" class="ghost" id="delMenuBtn" style="color:#b42318">🗑 刪除這個團</button><span id="delMsg" class="msg" role="status"></span></div>
   <div id="menuField" class="field" hidden><label for="menuSel">菜單（只有管理員看得到這個選單）</label><select id="menuSel"></select></div>
   </div>
   <nav id="tabs" class="tabs" role="tablist" hidden>
@@ -714,7 +715,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L16-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L17-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -844,7 +845,7 @@ function renderPush(){
   bindPush();
 }
 function renderShare(){
-  var m=curMenu(),row=$("#shareRow");$("#extendRow").hidden=!(mgr(m)&&m);
+  var m=curMenu(),row=$("#shareRow");$("#extendRow").hidden=!(mgr(m)&&m);$("#delRow").hidden=!(mgr(m)&&m);
   if(!mgr(m)||!m||m.closed){row.hidden=true;return;}
   $("#shareLine").href="https://line.me/R/share?text="+encodeURIComponent(shareText(m));
   row.hidden=false;
@@ -2416,6 +2417,16 @@ async function init(){
   }
   await boot();
 }
+(function(){var b=document.getElementById("delMenuBtn"),t=null,armed=false;if(!b)return;
+function reset(){armed=false;b.textContent="🗑 刪除這個團";clearTimeout(t);}
+b.addEventListener("click",async function(){
+  var m=curMenu(),el=$("#delMsg");if(!m)return;
+  if(!armed){var n=menuOrders().length;armed=true;b.textContent="再按一次確認刪除（"+n+" 筆訂單會一起刪掉）";msg(el,"","");clearTimeout(t);t=setTimeout(reset,6000);return;}
+  reset();b.disabled=true;msg(el,"刪除中…");
+  try{var r=await call("deleteMenu",S.pin,m.key);S.sel="";await refresh();msg($("#delMsg"),"已刪除（含 "+r.orders+" 筆訂單）","ok");}catch(e){msg(el,dbError(e),"err");}
+  b.disabled=false;
+});
+})();
 init();
 })();
 
@@ -2424,6 +2435,7 @@ function ap(f){mi.classList.toggle("folded",f);b.textContent=f?"▼ 展開管理
 var f=false;try{f=localStorage.getItem("foldAdmin")==="1";}catch(e){}ap(f);
 b.addEventListener("click",function(){f=!f;ap(f);try{localStorage.setItem("foldAdmin",f?"1":"0");}catch(e){}});
 })();
+
 </script>
 </body>
 </html>
