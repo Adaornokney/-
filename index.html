@@ -298,7 +298,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <div class="metarow"><div id="hostLine" class="deadline" hidden></div><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
   <div id="extendRow" class="extrow" hidden><div class="extline"><span class="muted">延長截止</span><button type="button" class="ghost" data-act="extend" data-m="5">+5分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button></div><span id="extMsg" class="msg" role="status"></span></div>
   <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><button type="button" class="ghost" data-act="pushsend" id="pushSendBtn" hidden>🔔 推播通知</button><span id="shareMsg" class="msg" role="status"></span></div>
-  <div id="arriveRow" class="sharerow" hidden><button type="button" class="ghost" id="arriveBtn">🍱 餐點到了</button></div>
+  <div id="arriveRow" class="sharerow" hidden><button type="button" class="ghost" id="arriveBtn">🍱 餐點到了</button> <button type="button" class="ghost" id="delayBtn">⏳ 延誤通知</button></div>
   <div id="arriveBox" class="card" hidden>
     <div class="field"><label for="arriveTxt">通知內容（可以修改）</label><input id="arriveTxt" type="text" maxlength="100"></div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="primary" id="arriveGo">確認通知</button><button type="button" class="ghost" id="arriveCancel">取消</button></div>
@@ -704,7 +704,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.13-L13-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.14-L14-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -2210,22 +2210,26 @@ function renderArrive(){
   if(row.hidden)$("#arriveBox").hidden=true;
 }
 function renderHost(){var el=$("#hostLine"),m=curMenu();if(!m||!m.hostName||(noOpen()&&!S.admin)){el.hidden=true;return;}el.innerHTML='開團者：<b>'+esc(m.hostName)+'</b>';el.hidden=false;}
-$("#arriveBtn").addEventListener("click",function(){
+var arMode="arrive";
+function openArrive(mode){
   var m=curMenu();if(!m)return;var box=$("#arriveBox");
-  if(!box.hidden){box.hidden=true;return;}
-  $("#arriveTxt").value="你訂的 "+shopPlain(m)+" 到了，請來取餐";
-  $("#arriveGo").textContent="確認通知 "+arriveCount()+" 位同事";msg($("#arriveMsg"),"");box.hidden=false;
-});
+  if(!box.hidden&&arMode===mode){box.hidden=true;return;}
+  arMode=mode;
+  $("#arriveTxt").value=mode==="delay"?"你訂的 "+shopPlain(m)+" 比預期晚一些，請再等等，到了會再通知你":"你訂的 "+shopPlain(m)+" 到了，請來取餐";
+  $("#arriveGo").textContent=(mode==="delay"?"確認發送延誤通知 ":"確認通知 ")+arriveCount()+" 位同事";msg($("#arriveMsg"),"");box.hidden=false;
+}
+$("#arriveBtn").addEventListener("click",function(){openArrive("arrive");});
+$("#delayBtn").addEventListener("click",function(){openArrive("delay");});
 $("#arriveCancel").addEventListener("click",function(){$("#arriveBox").hidden=true;});
 $("#arriveGo").addEventListener("click",async function(){
   var m=curMenu(),btn=this,el=$("#arriveMsg");if(!m)return;
   btn.disabled=true;msg(el,"發送中…");
   try{
-    var r=await call("notifyArrival",S.pin,m.key,$("#arriveTxt").value,location.href.split(/[?#]/)[0]);
+    var r=await call("notifyArrival",S.pin,m.key,$("#arriveTxt").value,location.href.split(/[?#]/)[0],arMode);
     var t="已通知 "+r.sent+" 人";
     if(r.missing&&r.missing.length)t+="；沒有帳號、收不到通知："+r.missing.join("、");
     if(r.sent&&!r.pushed)t+="（手機推播沒有送出，但對方打開網頁的小鈴鐺會看到）";
-    msg(el,t,r.sent?"ok":"err");$("#arriveBtn").textContent="🍱 再通知一次";
+    msg(el,t,r.sent?"ok":"err");(arMode==="delay"?$("#delayBtn"):$("#arriveBtn")).textContent=(arMode==="delay"?"⏳":"🍱")+" 再通知一次";
   }catch(e){msg(el,dbError(e),"err");}
   finally{btn.disabled=false;}
 });
