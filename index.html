@@ -598,14 +598,8 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
     </div>
     <div class="card">
       <h2>資料備份</h2>
-      <p class="muted" style="margin:0 0 8px">每週一凌晨自動把整份試算表複製到 Google 雲端硬碟的「訂餐系統備份」資料夾，保留最近 8 份。也可以隨時手動備份。</p>
-      <div id="backupInfo" class="muted" style="margin-bottom:8px">讀取中…</div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="backupBtn" class="ghost">立即備份</button><span id="backupMsg" class="msg" role="status"></span></div>
-    </div>
-    <div class="card">
-      <h2>常用人員名單</h2>
-      <p class="muted" style="margin:0 0 8px">同事送出訂單後會自動加進來，點餐時可直接下拉選名字。打錯的名字可在這裡移除。</p>
-      <div id="rosterBox"></div>
+      <p class="muted" style="margin:0">資料存放在 Cloudflare D1，內建「時光回溯」，可以還原到最近 30 天內任何一個時間點，不需要另外備份。</p>
+      <div id="backupInfo" hidden></div><button id="backupBtn" hidden type="button"></button><span id="backupMsg" hidden></span>
     </div>
   </section>
   <div id="verTag" class="vertag"></div>
@@ -715,7 +709,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L17-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L18-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
