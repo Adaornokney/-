@@ -226,6 +226,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .tempbox{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-weight:700;line-height:1.6}
 .hbadge{position:absolute;top:6px;right:10px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
 .hmini{position:relative}
+#menuInfo.folded #extendRow,#menuInfo.folded #shareRow,#menuInfo.folded #arriveRow,#menuInfo.folded #arriveBox,#menuInfo.folded #menuField{display:none!important}
 </style>
 <script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
@@ -295,6 +296,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
   <div id="menuInfo">
   <div id="menuSeg" class="seg" hidden></div>
   <div id="menuTitle"></div>
+  <button type="button" id="foldBtn" class="ghost" hidden aria-expanded="true" style="align-self:flex-start;padding:6px 12px;font-size:14px">▲ 收合管理列</button>
   <div class="metarow"><div id="hostLine" class="deadline" hidden></div><div id="platLine" class="deadline" hidden></div><div id="deadlineLine" class="deadline" hidden></div></div>
   <div id="extendRow" class="extrow" hidden><div class="extline"><span class="muted">延長截止</span><button type="button" class="ghost" data-act="extend" data-m="5">+5分</button><button type="button" class="ghost" data-act="extend" data-m="10">+10分</button><input id="extCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="自訂" aria-label="自訂延長分鐘"><button type="button" class="ghost" data-act="extend" data-m="custom">延長</button></div><span id="extMsg" class="msg" role="status"></span></div>
   <div id="shareRow" class="sharerow" hidden><a id="shareLine" class="btnlink" target="_blank" rel="noopener">分享到 LINE</a><button type="button" class="ghost" data-act="copyshare">複製開團訊息</button><button type="button" class="ghost" data-act="pushsend" id="pushSendBtn" hidden>🔔 推播通知</button><span id="shareMsg" class="msg" role="status"></span></div>
@@ -712,7 +714,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L15-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L16-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -780,7 +782,7 @@ function renderTop(){
     sel.disabled=false;
     sel.innerHTML=S.menus.slice(0,40).map(function(m){return '<option value="'+esc(m.key)+'"'+(m.key===S.sel?" selected":"")+'>'+esc(menuLabel(m))+((S.openKeys||[]).indexOf(m.key)>=0?"【開放中】":"")+(m.closed?"（已截止）":"")+'</option>';}).join("");
   }
-  var m=curMenu(),pill=$("#pill");$("#menuField").hidden=!S.admin;$("#menuTitle").textContent=(!S.admin&&m&&!noOpen()&&openMenus().length<2)?menuLabel(m):"";
+  var m=curMenu(),pill=$("#pill");$("#menuField").hidden=!S.admin;$("#foldBtn").hidden=!S.admin;$("#menuTitle").textContent=(!S.admin&&m&&!noOpen()&&openMenus().length<2)?menuLabel(m):"";
   if(m&&!noOpen()){pill.hidden=false;pill.textContent=m.closed?"已截止":"收單中";pill.className="pill"+(m.closed?" closed":"");}else pill.hidden=true;
   renderSeg();renderPlat();renderDeadline();renderShare();renderHost();renderArrive();
 }
@@ -2415,6 +2417,12 @@ async function init(){
   await boot();
 }
 init();
+})();
+
+(function(){var b=document.getElementById("foldBtn"),mi=document.getElementById("menuInfo");if(!b||!mi)return;
+function ap(f){mi.classList.toggle("folded",f);b.textContent=f?"▼ 展開管理列":"▲ 收合管理列";b.setAttribute("aria-expanded",f?"false":"true");}
+var f=false;try{f=localStorage.getItem("foldAdmin")==="1";}catch(e){}ap(f);
+b.addEventListener("click",function(){f=!f;ap(f);try{localStorage.setItem("foldAdmin",f?"1":"0");}catch(e){}});
 })();
 </script>
 </body>
