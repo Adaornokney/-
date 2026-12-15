@@ -709,7 +709,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L19-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L21-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -730,7 +730,7 @@ function call(fn){
 }
 function errText(e){return String(e&&e.message?e.message:e).replace(/^(Error|Exception):\s*/,"");}
 
-function openMenus(){var ks=S.openKeys||[],o=["lunch","dinner","drink","other"];return ks.map(function(k){return S.menus.filter(function(m){return m.key===k;})[0];}).filter(Boolean).map(function(m,i){return {m:m,i:i};}).sort(function(a,b){return (o.indexOf(a.m.meal)-o.indexOf(b.m.meal))||(a.i-b.i);}).map(function(x){return x.m;});}
+function openMenus(){var ks=S.openKeys||[],o=["lunch","dinner","drink","other"];return ks.map(function(k){return S.menus.filter(function(m){return m.key===k;})[0];}).filter(Boolean).map(function(m,i){return {m:m,i:i};}).sort(function(a,b){return ((a.m.closed?1:0)-(b.m.closed?1:0))||(o.indexOf(a.m.meal)-o.indexOf(b.m.meal))||(a.i-b.i);}).map(function(x){return x.m;});}
 function selectMenu(key){if(!key||key===S.sel){S.picked=true;return;}S.cartBy=S.cartBy||{};S.cartBy[S.sel]=S.cart;S.sel=key;S.picked=true;S.cart=S.cartBy[key]||{};S.fix=null;S.fixOrd=null;resetEdit();}
 function curMenu(){return S.menus.find(function(m){return m.key===S.sel;})||null;}
 function menuOrders(){return S.orders.filter(function(o){return o.menuKey===S.sel;});}
@@ -749,6 +749,31 @@ function resetEdit(){
   $("#noteIn").value="";$("#sugarSel").value="";$("#iceSel").value="";
   $("#nameSel").disabled=false;$("#nameIn").disabled=false;$("#editBar").hidden=true;$("#submitBtn").textContent="送出訂單";
   applyStoredName();
+}
+S.mine=null;
+async function loadMine(){
+  if(!S.token)return;
+  try{var L=await call("getMyOrders");L.sort(function(a,b){return (b.ts||0)-(a.ts||0);});S.mine=L;}catch(e){S.mine=S.mine||[];}
+  renderMenu();
+}
+function lastSame(m){
+  if(!m||!S.mine)return null;var k=shopPlain(m.shop);
+  return S.mine.filter(function(o){return o.items&&o.items.length&&shopPlain(o.shop)===k&&!(o.date===m.date&&o.meal===m.meal);})[0]||null;
+}
+function repeatLast(){
+  var m=curMenu(),o=lastSame(m);if(!m||!o)return;
+  if(m.closed&&!S.admin)return;
+  S.cart={};var skipped=0;
+  o.items.forEach(function(i){
+    var it=m.items.filter(function(x){return x.name===i.n&&x.price===i.p;})[0]||m.items.filter(function(x){return x.name===i.n;})[0];
+    if(it)S.cart[it.id]=Math.min(20,(S.cart[it.id]||0)+i.q);else skipped++;
+  });
+  $("#noteIn").value=o.note||"";
+  var p=String(o.opt||"").split(" ");
+  if(m.meal==="drink"){$("#sugarSel").value=p[0]||"";$("#iceSel").value=p[1]||"";}
+  renderMenu();renderCart();
+  msg($("#submitMsg"),"已帶入你上次（"+dayLabel(o.date)+"）點的餐點"+(skipped?"，有 "+skipped+" 個品項已不在菜單裡，已略過":"")+"，確認後直接送出就好。",skipped?"err":"ok");
+  var sb=$("#submitBtn");if(sb)sb.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function startEdit(id){
   var o=S.orders.filter(function(x){return x.id===id;})[0],m=curMenu();
@@ -870,7 +895,9 @@ function renderMenu(){
   var q=$("#q").value.trim().toLowerCase();
   var items=m.items.filter(function(it){return !q||it.name.toLowerCase().indexOf(q)>=0;});
   if(!items.length){ul.innerHTML='<li class="empty">找不到符合的餐點。</li>';return;}
-  ul.innerHTML=items.map(function(it){
+  var ls=(!S.editId&&!S.viewer&&S.me&&!(m.closed&&!S.admin))?lastSame(m):null;
+  var rpt=ls?'<li class="item repeat"><span class="nm"><b>🔁 我想要吃跟之前一樣的！</b><br><span class="muted" style="font-size:13px">上次 '+esc(dayLabel(ls.date))+'・共 '+ls.items.reduce(function(a,i){return a+i.q;},0)+' 份・'+money(ls.total)+'</span></span><span class="step"><button type="button" class="primary" data-act="repeatlast" aria-label="帶入上次點的餐點">＋1</button></span></li>':"";
+  ul.innerHTML=rpt+items.map(function(it){
     var n=S.cart[it.id]||0;
     return '<li class="item'+(n?" on":"")+'"><span class="nm">'+esc(it.name)+'</span><span class="mono">'+money(it.price)+'</span>'+
       '<span class="step"><button data-act="dec" data-id="'+esc(it.id)+'" aria-label="減少"'+(n?"":" disabled")+'>−</button><span class="qty mono">'+n+'</span><button data-act="inc" data-id="'+esc(it.id)+'" aria-label="增加"'+(m.closed&&!S.editId?" disabled":"")+'>＋</button></span></li>';
@@ -1329,6 +1356,7 @@ document.addEventListener("click",function(ev){
   var act=b.dataset.act;
   if(act==="retry"){b.disabled=true;b.textContent="重試中…";refresh().then(function(){loadRoster();}).catch(function(e){showBanner("還是連不上："+dbError(e),true);});return;}
   if((b.closest("#tabs")||b.closest("#tab-home"))&&b.dataset.tab){if(b.dataset.menu){selectMenu(b.dataset.menu);renderAll();}showTab(b.dataset.tab);return;}
+  if(act==="repeatlast"){repeatLast();return;}
   if(act==="inc"||act==="dec"){
     var m=curMenu();if(!m||(act==="inc"&&m.closed&&!S.editId))return;
     var id=b.dataset.id,n=(S.cart[id]||0)+(act==="inc"?1:-1);
@@ -1479,7 +1507,7 @@ $("#submitBtn").addEventListener("click",async function(){
   try{
     var r=await call("submitOrder",{menuKey:m.key,person:name,opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return {id:x.id,q:x.q};})});
     S.mine[r.id]=r.token;store("pv_mine",JSON.stringify(S.mine));store("pv_name",r.person||name);
-    S.cart={};$("#noteIn").value="";$("#sugarSel").value="";$("#iceSel").value="";msg(el,"已送出，謝謝！","ok");await refresh();await loadRoster();renderNames(r.person||name);$("#nameIn").value="";
+    S.cart={};$("#noteIn").value="";$("#sugarSel").value="";$("#iceSel").value="";msg(el,"已送出，謝謝！","ok");await refresh();await loadRoster();loadMine();renderNames(r.person||name);$("#nameIn").value="";
   }catch(e){msg(el,dbError(e),"err");}
   btn.disabled=false;renderCart();
 });
@@ -1673,7 +1701,8 @@ var HOMEFETCH=0;
 function hashTab(){var h=(location.hash||"").replace("#","");return ["order","unpaid","pay","wish","board","howto","notice","rec"].indexOf(h)>=0?h:"home";}
 function menuInfoText(m){var dl=m.closed?"已截止":(m.deadline?"截止 "+HMFMT.format(new Date(m.deadline)):"收單中");return dl;}
 function renderSeg(){
-  var box=$("#menuSeg");if(!box)return;var om=openMenus();
+  var box=$("#menuSeg");if(!box)return;var td=new Date(Date.now()+(S.skew||0)).toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
+  var om=openMenus().filter(function(m){return !m.closed||String(m.date)>=td||m.key===S.sel;});
   if(om.length<2||!S.loaded){box.hidden=true;box.innerHTML="";return;}
   box.hidden=false;
   box.innerHTML=om.map(function(m){var on=m.key===S.sel;return '<button type="button" data-act="selMenu" data-key="'+esc(m.key)+'" aria-pressed="'+on+'"><span class="sg1">'+esc(MEAL[m.meal]||"")+'</span><span class="sg2">'+esc(m.shop||"")+"・"+menuInfoText(m)+'</span></button>';}).join("");
@@ -2387,7 +2416,8 @@ var booted=false;
 async function boot(){
   await Promise.all([
     refresh().catch(function(e){showBanner("讀取資料失敗："+dbError(e)+(S.loaded?"（目前顯示的是上次的資料）":""),true);}),
-    loadRoster()
+    loadRoster(),
+    loadMine()
   ]);
   applyStoredName();loadUnpaid();
   if(S.admin&&S.tab==="acct")loadAccounts();
