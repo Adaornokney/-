@@ -566,7 +566,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
         <div class="field" id="setDeadlineCustomBox" hidden><label for="setDeadlineCustom">自訂幾分鐘</label><input id="setDeadlineCustom" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="例如 45"></div>
       </div>
       <label id="notifyLbl" style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer" hidden><input id="notifyChk" type="checkbox" checked style="width:auto;margin:0"> 開單後推播通知已訂閱的同事</label>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer"><input id="feeChk" type="checkbox" style="width:auto;margin:0"> 加入「斗內Foodpanda平台費QQ」NT$15（菜單最後一項）</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer"><input id="feeChk" type="checkbox" style="width:auto;margin:0"> 加入「抖內訂餐平台服務費QQ」NT$15（菜單最後一項）</label>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <div id="wishBanner" class="msg ok" style="display:none;margin-bottom:6px"></div>
         <button id="openMenuBtn" class="primary" disabled>開單並讓大家看到</button>
@@ -709,7 +709,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L18-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L19-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
