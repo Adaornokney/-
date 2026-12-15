@@ -709,7 +709,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L21-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L22-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -756,9 +756,10 @@ async function loadMine(){
   try{var L=await call("getMyOrders");L.sort(function(a,b){return (b.ts||0)-(a.ts||0);});S.mine=L;}catch(e){S.mine=S.mine||[];}
   renderMenu();
 }
+function shopKey(n){return String(n||"").replace(/[（(][^）)]*[）)]\s*$/,"").replace(/\s+/g,"").toLowerCase();}
 function lastSame(m){
-  if(!m||!S.mine)return null;var k=shopPlain(m.shop);
-  return S.mine.filter(function(o){return o.items&&o.items.length&&shopPlain(o.shop)===k&&!(o.date===m.date&&o.meal===m.meal);})[0]||null;
+  if(!m||!S.mine)return null;var k=shopKey(m.shop);
+  return S.mine.filter(function(o){return o.items&&o.items.length&&k&&shopKey(o.shop)===k&&!(o.date===m.date&&o.meal===m.meal);})[0]||null;
 }
 function repeatLast(){
   var m=curMenu(),o=lastSame(m);if(!m||!o)return;
