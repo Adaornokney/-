@@ -173,6 +173,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .hcard svg{width:26px;height:26px;color:var(--accent)}
 .hcard .ht{margin-top:auto;font-size:17px;font-weight:700}.hcard .hd{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
 .hcard .bdg{position:absolute;top:12px;right:12px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
+.hcard .bdg.red{background:#d92d20;color:#fff}
 .hgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .hmini{display:flex;flex-direction:column;align-items:center;gap:6px;box-sizing:border-box;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px 4px;font:inherit;font-size:14px;font-weight:500}
 .hmini svg{width:26px;height:26px;color:var(--accent)}
@@ -337,7 +338,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
       <button type="button" class="hcard" data-tab="pay"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="ht">我要付款</span><span class="hd">查看並回報已付款</span></button>
       <button type="button" class="hcard" data-tab="wish"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span class="bdg" id="bdgWish" hidden></span><span class="ht">許願池</span><span class="hd">想吃什麼告訴大家</span></button>
       <button type="button" class="hcard" data-tab="notice"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4zM16 9a4 4 0 0 1 0 6"/></svg><span class="bdg" id="bdgNotice" hidden>新</span><span class="ht">公佈欄</span><span class="hd">系統更新與公告</span></button>
-      <button type="button" class="hcard" data-tab="board"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg><span class="ht">交流區</span><span class="hd">使用回饋與修改建議</span></button>
+      <button type="button" class="hcard" data-tab="board"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg><span class="bdg red" id="bdgBoard" hidden></span><span class="ht">交流區</span><span class="hd">使用回饋與修改建議</span></button>
       <button type="button" class="hcard" data-tab="rec"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 9h6M9 13h6"/></svg><span class="ht">訂餐紀錄</span><span class="hd">我訂過的每一餐</span></button>
       <button type="button" class="hcard" data-tab="howto"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4"/></svg><span class="ht">開啟通知</span><span class="hd">開團時手機提醒你</span></button>
     </div>
@@ -709,7 +710,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L22-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.15-L23-cf";var SHOW_VER="v2.0.3";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1345,7 +1346,7 @@ function resetSetupDate(){var d=$("#setDate");if(d&&d.value!==todayStr()){d.valu
 var dateArm="";
 function showTab(t){
   if(t==="setup")resetSetupDate();
-  S.tab=t;if(t==="pay")S.payInfo={};if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="notice"||t==="nmgr")loadBulletins();if(t==="rec")loadRec();if(t==="board")loadBoard();if(t==="home")refreshHome();if(t==="push"&&S.admin)loadPushTargets();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="acct"&&S.admin)loadAccounts();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
+  S.tab=t;if(t==="pay")S.payInfo={};if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="notice"||t==="nmgr")loadBulletins();if(t==="rec")loadRec();if(t==="board"){loadBoard();markBoardSeen();}if(t==="home")refreshHome();if(t==="push"&&S.admin)loadPushTargets();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="acct"&&S.admin)loadAccounts();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
   ["home","order","unpaid","pay","wish","board","howto","notice","rec","nmgr","sum","hist","setup","push","acct"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
@@ -1719,15 +1720,28 @@ function renderHomeStatus(){
   }).join("")+'</div>';
 }
 function setBadge(id,n){var el=$(id);if(!el)return;el.hidden=!(n>0);el.textContent=n>0?String(n):"";}
+S.boardNew=0;
+function boardSeenKey(){return "pv_bseen_"+(S.me?S.me.code:"");}
+function nowSrv(){return Date.now()+(S.skew||0);}
+function markBoardSeen(){if(!S.me)return;store(boardSeenKey(),String(nowSrv()));S.boardNew=0;setBadge("#bdgBoard",0);}
+async function loadBoardNew(){
+  if(!S.token||!S.me||S.viewer)return;
+  var seen=Number(store(boardSeenKey()))||0;
+  if(!seen){store(boardSeenKey(),String(nowSrv()));S.boardNew=0;setBadge("#bdgBoard",0);return;}
+  try{var r=await call("getBoardNew",seen);S.boardNew=r.n||0;}catch(e){return;}
+  setBadge("#bdgBoard",S.boardNew);
+}
 function renderHomeBadges(){
   var me=store("pv_name")||"";
   setBadge("#bdgUnpaid",me&&S.unpaidLoaded?S.unpaid.filter(function(o){return nameKey(o.person)===nameKey(me);}).length:0);
+  setBadge("#bdgBoard",S.boardNew||0);
   setBadge("#bdgWish",S.wish?S.wish.wishes.filter(function(w){return w.status==="open";}).length:0);
 }
 function refreshHome(){
   renderHomeStatus();renderHomeBadges();
   if(Date.now()-HOMEFETCH<30000)return;HOMEFETCH=Date.now();
   if(store("pv_name"))loadUnpaid().then(renderHomeBadges);
+  loadBoardNew();
   call("getWishes").then(function(w){S.wish=w;renderHomeBadges();}).catch(function(){});
   loadBulletins();
 }
@@ -2420,7 +2434,7 @@ async function boot(){
     loadRoster(),
     loadMine()
   ]);
-  applyStoredName();loadUnpaid();
+  applyStoredName();loadUnpaid();loadBoardNew();
   if(S.admin&&S.tab==="acct")loadAccounts();
   if(!booted){booted=true;setInterval(function(){if(!document.hidden&&(S.me||!S.token))refresh().catch(function(){});},30000);}
 }
