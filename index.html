@@ -172,6 +172,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .hcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;box-sizing:border-box;min-height:118px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:18px;padding:14px;font:inherit}
 .hcard svg{width:26px;height:26px;color:var(--accent)}
 .hcard .ht{margin-top:auto;font-size:17px;font-weight:700}.hcard .hd{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.fav{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;vertical-align:middle}
 .hcard .bdg{position:absolute;top:12px;right:12px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
 .hcard .bdg.red{background:#d92d20;color:#fff}
 .hgrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -710,7 +711,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.15-L23-cf";var SHOW_VER="v2.0.3";
+var APP_VERSION="2026.12.17-L24-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -728,6 +729,11 @@ function call(fn){
         throw new Error(j.error||"發生錯誤");
       }
       return j.data;});
+}
+function isNetErr(e){return e instanceof TypeError||/Failed to fetch|NetworkError|Load failed|network/i.test(String(e&&e.message||e));}
+async function callRetry(){
+  var a=[].slice.call(arguments),tries=0;
+  for(;;){try{return await call.apply(null,a);}catch(e){if(!isNetErr(e)||tries>=2)throw e;tries++;await new Promise(function(r){setTimeout(r,1500*tries);});}}
 }
 function errText(e){return String(e&&e.message?e.message:e).replace(/^(Error|Exception):\s*/,"");}
 
@@ -758,6 +764,11 @@ async function loadMine(){
   renderMenu();
 }
 function shopKey(n){return String(n||"").replace(/[（(][^）)]*[）)]\s*$/,"").replace(/\s+/g,"").toLowerCase();}
+function favItems(m){
+  var r={};if(!m||!S.mine)return r;var k=shopKey(m.shop);if(!k)return r;
+  S.mine.forEach(function(o){if(shopKey(o.shop)!==k||!o.items)return;var seen={};o.items.forEach(function(i){if(!seen[i.n]){seen[i.n]=1;r[i.n]=(r[i.n]||0)+1;}});});
+  return r;
+}
 function lastSame(m){
   if(!m||!S.mine)return null;var k=shopKey(m.shop);
   return S.mine.filter(function(o){return o.items&&o.items.length&&k&&shopKey(o.shop)===k&&!(o.date===m.date&&o.meal===m.meal);})[0]||null;
@@ -897,11 +908,13 @@ function renderMenu(){
   var q=$("#q").value.trim().toLowerCase();
   var items=m.items.filter(function(it){return !q||it.name.toLowerCase().indexOf(q)>=0;});
   if(!items.length){ul.innerHTML='<li class="empty">找不到符合的餐點。</li>';return;}
+  var fq=S.me&&!S.viewer?favItems(m):{};
+  if(!q){var idx={};items.forEach(function(it,i){idx[it.id]=i;});items=items.slice().sort(function(a,b){var fa=(fq[a.name]||0)>=2?fq[a.name]:0,fb=(fq[b.name]||0)>=2?fq[b.name]:0;return (fb-fa)||(idx[a.id]-idx[b.id]);});}
   var ls=(!S.editId&&!S.viewer&&S.me&&!(m.closed&&!S.admin))?lastSame(m):null;
   var rpt=ls?'<li class="item repeat"><span class="nm"><b>🔁 我想要吃跟之前一樣的！</b><br><span class="muted" style="font-size:13px">上次 '+esc(dayLabel(ls.date))+'・共 '+ls.items.reduce(function(a,i){return a+i.q;},0)+' 份・'+money(ls.total)+'</span></span><span class="step"><button type="button" class="primary" data-act="repeatlast" aria-label="帶入上次點的餐點">＋1</button></span></li>':"";
   ul.innerHTML=rpt+items.map(function(it){
     var n=S.cart[it.id]||0;
-    return '<li class="item'+(n?" on":"")+'"><span class="nm">'+esc(it.name)+'</span><span class="mono">'+money(it.price)+'</span>'+
+    return '<li class="item'+(n?" on":"")+'"><span class="nm">'+esc(it.name)+((fq[it.name]||0)>=2?' <span class="fav">常點</span>':'')+'</span><span class="mono">'+money(it.price)+'</span>'+
       '<span class="step"><button data-act="dec" data-id="'+esc(it.id)+'" aria-label="減少"'+(n?"":" disabled")+'>−</button><span class="qty mono">'+n+'</span><button data-act="inc" data-id="'+esc(it.id)+'" aria-label="增加"'+(m.closed&&!S.editId?" disabled":"")+'>＋</button></span></li>';
   }).join("");
 }
@@ -1507,7 +1520,7 @@ $("#submitBtn").addEventListener("click",async function(){
     btn.disabled=false;renderCart();return;
   }
   try{
-    var r=await call("submitOrder",{menuKey:m.key,person:name,opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return {id:x.id,q:x.q};})});
+    var r=await callRetry("submitOrder",{menuKey:m.key,person:name,opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return {id:x.id,q:x.q};})});
     S.mine[r.id]=r.token;store("pv_mine",JSON.stringify(S.mine));store("pv_name",r.person||name);
     S.cart={};$("#noteIn").value="";$("#sugarSel").value="";$("#iceSel").value="";msg(el,"已送出，謝謝！","ok");await refresh();await loadRoster();loadMine();renderNames(r.person||name);$("#nameIn").value="";
   }catch(e){msg(el,dbError(e),"err");}
@@ -1721,14 +1734,10 @@ function renderHomeStatus(){
 }
 function setBadge(id,n){var el=$(id);if(!el)return;el.hidden=!(n>0);el.textContent=n>0?String(n):"";}
 S.boardNew=0;
-function boardSeenKey(){return "pv_bseen_"+(S.me?S.me.code:"");}
-function nowSrv(){return Date.now()+(S.skew||0);}
-function markBoardSeen(){if(!S.me)return;store(boardSeenKey(),String(nowSrv()));S.boardNew=0;setBadge("#bdgBoard",0);}
+function markBoardSeen(){if(!S.me)return;S.boardNew=0;setBadge("#bdgBoard",0);call("markBoardSeen").catch(function(){});}
 async function loadBoardNew(){
   if(!S.token||!S.me||S.viewer)return;
-  var seen=Number(store(boardSeenKey()))||0;
-  if(!seen){store(boardSeenKey(),String(nowSrv()));S.boardNew=0;setBadge("#bdgBoard",0);return;}
-  try{var r=await call("getBoardNew",seen);S.boardNew=r.n||0;}catch(e){return;}
+  try{var r=await call("getBoardNew");S.boardNew=r.n||0;}catch(e){return;}
   setBadge("#bdgBoard",S.boardNew);
 }
 function renderHomeBadges(){
@@ -2427,7 +2436,40 @@ function bindPush(){
   PUSH.binding=true;
   Promise.resolve().then(function(){return PUSH.os.login(S.me.code);}).then(function(){PUSH.bound=true;renderPush();}).catch(function(){}).then(function(){PUSH.binding=false;});
 }
-var booted=false;
+var booted=false,lastPoll=Date.now(),lastAct=Date.now(),lastVerCheck=0;
+["pointerdown","keydown","scroll","touchstart"].forEach(function(ev){document.addEventListener(ev,function(){lastAct=Date.now();},{passive:true});});
+function pollGap(){
+  if(Date.now()-lastAct>10*60000)return 180000;
+  if(S.tab==="order")return 20000;
+  if(S.tab==="home")return 45000;
+  return 60000;
+}
+function pollNow(){lastPoll=Date.now();refresh().catch(function(){});}
+function startPolling(){
+  setInterval(function(){if(document.hidden||!(S.me||!S.token))return;if(Date.now()-lastPoll<pollGap()-1000)return;pollNow();},10000);
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden)return;
+    if((S.me||!S.token)&&Date.now()-lastPoll>15000)pollNow();
+    if(Date.now()-lastVerCheck>10*60000)checkNewVersion();
+  });
+}
+async function checkNewVersion(){
+  lastVerCheck=Date.now();
+  try{
+    var u=location.href.split("#")[0].split("?")[0];
+    var r=await fetch(u+"?_="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+    var t=await r.text(),m=t.match(/var APP_VERSION="([^"]+)"/);
+    if(m&&m[1]!==APP_VERSION)showUpdateBar();
+  }catch(e){}
+}
+function showUpdateBar(){
+  if(document.getElementById("updBar"))return;
+  var d=document.createElement("div");d.id="updBar";
+  d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:#1e62c8;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:15px";
+  d.innerHTML='<span>有新版本可以使用囉</span><button type="button" style="background:#fff;color:#1e62c8;border:0;border-radius:10px;padding:8px 14px;font-weight:700;font-size:15px">點此更新</button>';
+  d.querySelector("button").addEventListener("click",function(){location.href=location.href.split("#")[0].split("?")[0]+"?r="+Date.now();});
+  document.body.appendChild(d);
+}
 async function boot(){
   await Promise.all([
     refresh().catch(function(e){showBanner("讀取資料失敗："+dbError(e)+(S.loaded?"（目前顯示的是上次的資料）":""),true);}),
@@ -2436,7 +2478,7 @@ async function boot(){
   ]);
   applyStoredName();loadUnpaid();loadBoardNew();
   if(S.admin&&S.tab==="acct")loadAccounts();
-  if(!booted){booted=true;setInterval(function(){if(!document.hidden&&(S.me||!S.token))refresh().catch(function(){});},30000);}
+  if(!booted){booted=true;startPolling();setTimeout(checkNewVersion,6000);}
 }
 
 async function init(){
