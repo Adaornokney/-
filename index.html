@@ -229,6 +229,10 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .hbadge{position:absolute;top:6px;right:10px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
 .hmini{position:relative}
 #menuInfo.folded #extendRow,#menuInfo.folded #shareRow,#menuInfo.folded #arriveRow,#menuInfo.folded #arriveBox,#menuInfo.folded #delRow,#menuInfo.folded #menuField{display:none!important}
+@media (min-width:900px){
+.wrap,html.standalone #app{max-width:1100px}
+html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,html[data-tab=acct] .wrap,html[data-tab=nmgr] .wrap,html[data-tab=push] .wrap,html.standalone[data-tab=sum] #app,html.standalone[data-tab=hist] #app,html.standalone[data-tab=setup] #app,html.standalone[data-tab=acct] #app{max-width:1280px}
+}
 </style>
 <script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
@@ -711,7 +715,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.17-L24-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.17-L25-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1359,7 +1363,7 @@ function resetSetupDate(){var d=$("#setDate");if(d&&d.value!==todayStr()){d.valu
 var dateArm="";
 function showTab(t){
   if(t==="setup")resetSetupDate();
-  S.tab=t;if(t==="pay")S.payInfo={};if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="notice"||t==="nmgr")loadBulletins();if(t==="rec")loadRec();if(t==="board"){loadBoard();markBoardSeen();}if(t==="home")refreshHome();if(t==="push"&&S.admin)loadPushTargets();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="acct"&&S.admin)loadAccounts();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
+  S.tab=t;document.documentElement.setAttribute("data-tab",t);if(t==="pay")S.payInfo={};if(t==="unpaid"||t==="pay")loadUnpaid();if(t==="wish")loadWishes();if(t==="notice"||t==="nmgr")loadBulletins();if(t==="rec")loadRec();if(t==="board"){loadBoard();markBoardSeen();}if(t==="home")refreshHome();if(t==="push"&&S.admin)loadPushTargets();$("#tabs").hidden=t==="home";$("#menuInfo").hidden=t!=="order";if(t!=="home")try{window.scrollTo(0,0);}catch(e){}if(t==="hist"&&(S.admin||S.viewer))loadHist();if(t==="acct"&&S.admin)loadAccounts();if(t==="setup"&&S.admin){loadShops();loadRoster();loadBackup();}
   ["home","order","unpaid","pay","wish","board","howto","notice","rec","nmgr","sum","hist","setup","push","acct"].forEach(function(x){$("#tab-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false");});
 }
