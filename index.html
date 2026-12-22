@@ -736,7 +736,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.22-L28-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.22-L29-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -799,7 +799,7 @@ function selInfo(it,sel){
   (it.opts||[]).forEach(function(g){
     var pick=(sel&&sel[g.g])||[],got=0;
     g.ch.forEach(function(c){if(pick.indexOf(c.n)>=0){add+=c.a;lab.push(c.n);got++;}});
-    if(got!==pick.length||(!g.multi&&got>1)||(g.req&&got<1))ok=false;
+    if(got!==pick.length||(!g.multi&&got>1)||(g.max&&got>g.max)||(g.req&&got<1))ok=false;
   });
   Object.keys(sel||{}).forEach(function(g){if(!(it.opts||[]).some(function(x){return x.g===g;}))ok=false;});
   return {ok:ok,price:it.price+add,label:lab.join("・")};
@@ -1284,7 +1284,7 @@ function grpEd(g,path,shared){
   return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;background:var(--bg)">'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="text" data-p="'+path+'" data-gf="g" value="'+esc(g.g)+'" placeholder="選項組名稱（例：麵體）" style="flex:1;min-width:120px" aria-label="選項組名稱">'+
     '<label style="white-space:nowrap"><input type="checkbox" data-p="'+path+'" data-gf="req"'+(g.req?" checked":"")+'> 必選</label>'+
-    '<label style="white-space:nowrap"><input type="checkbox" data-p="'+path+'" data-gf="multi"'+(g.multi?" checked":"")+'> 可多選</label></div>'+
+    '<label style="white-space:nowrap"><input type="checkbox" data-p="'+path+'" data-gf="multi"'+(g.multi?" checked":"")+'> 可多選</label>'+(g.multi?'<label style="white-space:nowrap">最多選 <input type="number" min="0" step="1" data-p="'+path+'" data-gf="max" value="'+esc(g.max||"")+'" placeholder="不限" style="width:64px"> 項</label>':"")+'</div>'+
     (g.ch||[]).map(function(c,ci){return '<div style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="text" data-p="'+path+'" data-ci="'+ci+'" data-cf="n" value="'+esc(c.n)+'" placeholder="選項名稱" style="flex:1;min-width:90px" aria-label="選項名稱"><span class="muted">加價</span><input type="number" step="1" data-p="'+path+'" data-ci="'+ci+'" data-cf="a" value="'+esc(c.a||0)+'" style="width:76px" aria-label="加價"><button type="button" class="ghost danger" data-oa="delch" data-p="'+path+'" data-ci="'+ci+'" style="padding:3px 9px">×</button></div>';}).join("")+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ghost" data-oa="addch" data-p="'+path+'" style="padding:3px 10px">＋新增選項</button>'+
     (shared?'<button type="button" class="ghost danger" data-oa="delshared" data-p="'+path+'" style="padding:3px 10px">刪除共用組</button>':'<button type="button" class="ghost" data-oa="share" data-p="'+path+'" style="padding:3px 10px">存成共用選項組</button><button type="button" class="ghost danger" data-oa="delgrp" data-p="'+path+'" style="padding:3px 10px">刪除這組</button>')+'</div></div>';
@@ -1325,11 +1325,12 @@ function pathGet(path){
       var t=ev.target;if(!t.dataset||!t.dataset.p)return;
       var x=pathGet(t.dataset.p);if(!x.g)return;
       if(t.dataset.gf==="g")x.g.g=t.value;
+      else if(t.dataset.gf==="max"){var mv=Math.round(Number(t.value)||0);if(mv>=1)x.g.max=mv;else delete x.g.max;}
       else if(t.dataset.cf){var c=x.g.ch[+t.dataset.ci];if(!c)return;if(t.dataset.cf==="n")c.n=t.value;else c.a=Math.round(Number(t.value)||0);}
     });
     box.addEventListener("change",function(ev){
       var t=ev.target;if(!t.dataset)return;
-      if(t.dataset.p&&(t.dataset.gf==="req"||t.dataset.gf==="multi")){var x=pathGet(t.dataset.p);if(x.g)x.g[t.dataset.gf]=t.checked;return;}
+      if(t.dataset.p&&(t.dataset.gf==="req"||t.dataset.gf==="multi")){var x=pathGet(t.dataset.p);if(x.g){x.g[t.dataset.gf]=t.checked;if(t.dataset.gf==="multi"){if(!t.checked)delete x.g.max;renderDraft();}}return;}
       var oa=t.dataset.oa;
       if(oa==="useshared"&&t.value){var r=S.draft[+t.dataset.i];r.opts=r.opts||[];r.opts.push({ref:t.value});renderDraft();return;}
       if(oa==="applypick"){var r2=S.draft[+t.dataset.i];r2._apply[+t.dataset.k]=t.checked;return;}
@@ -1350,11 +1351,11 @@ function pathGet(path){
       if(oa==="addch"){if(x.g.ch.length>=40)return;x.g.ch.push({n:"",a:0});renderDraft();return;}
       if(oa==="delch"){x.g.ch.splice(+b.dataset.ci,1);renderDraft();return;}
       if(oa==="delgrp"){x.row.opts.splice(x.gi,1);renderDraft();return;}
-      if(oa==="unlink"){var sg=grpOf(x.row.opts[x.gi].ref);x.row.opts[x.gi]=sg?JSON.parse(JSON.stringify({g:sg.g,req:sg.req,multi:sg.multi,ch:sg.ch})):{g:"",req:false,multi:false,ch:[]};renderDraft();return;}
+      if(oa==="unlink"){var sg=grpOf(x.row.opts[x.gi].ref);x.row.opts[x.gi]=sg?JSON.parse(JSON.stringify({g:sg.g,req:sg.req,multi:sg.multi,max:sg.max,ch:sg.ch})):{g:"",req:false,multi:false,ch:[]};renderDraft();return;}
       if(oa==="share"){
         if(!x.g.g.trim()){msg($("#setMsg"),"請先幫這組選項取名字。","err");return;}
         if((S.draftGroups||[]).length>=30){msg($("#setMsg"),"共用選項組最多 30 組。","err");return;}
-        var id=newId();S.draftGroups=S.draftGroups||[];S.draftGroups.push({id:id,g:x.g.g,req:!!x.g.req,multi:!!x.g.multi,ch:JSON.parse(JSON.stringify(x.g.ch))});
+        var id=newId();S.draftGroups=S.draftGroups||[];S.draftGroups.push({id:id,g:x.g.g,req:!!x.g.req,multi:!!x.g.multi,max:x.g.max,ch:JSON.parse(JSON.stringify(x.g.ch))});
         x.row.opts[x.gi]={ref:id};renderDraft();return;
       }
       if(oa==="delshared"){
@@ -1732,8 +1733,8 @@ function showDiff(d){
 }
 $("#saveShopBtn").addEventListener("click",async function(){
   var el=$("#setMsg"),shop=$("#setShop").value.trim();
-  var items=S.draft.map(function(r){var o={name:String(r.name).trim(),price:Number(r.price)};var op=(r.opts||[]).filter(function(g){return g.ref||(String(g.g||"").trim()&&(g.ch||[]).some(function(c){return String(c.n).trim();}));}).map(function(g){return g.ref?{ref:g.ref}:{g:String(g.g).trim(),req:!!g.req,multi:!!g.multi,ch:g.ch.filter(function(c){return String(c.n).trim();}).map(function(c){return {n:String(c.n).trim(),a:Math.round(Number(c.a)||0)};})};});if(op.length)o.opts=op;return o;}).filter(function(r){return r.name&&r.price>0;});
-  var groups=(S.draftGroups||[]).map(function(g){return {id:g.id,g:String(g.g).trim(),req:!!g.req,multi:!!g.multi,ch:g.ch.filter(function(c){return String(c.n).trim();}).map(function(c){return {n:String(c.n).trim(),a:Math.round(Number(c.a)||0)};})};}).filter(function(g){return g.g&&g.ch.length;});
+  var items=S.draft.map(function(r){var o={name:String(r.name).trim(),price:Number(r.price)};var op=(r.opts||[]).filter(function(g){return g.ref||(String(g.g||"").trim()&&(g.ch||[]).some(function(c){return String(c.n).trim();}));}).map(function(g){return g.ref?{ref:g.ref}:Object.assign({g:String(g.g).trim(),req:!!g.req,multi:!!g.multi},(g.multi&&g.max>0)?{max:g.max}:{},{ch:g.ch.filter(function(c){return String(c.n).trim();}).map(function(c){return {n:String(c.n).trim(),a:Math.round(Number(c.a)||0)};})});});if(op.length)o.opts=op;return o;}).filter(function(r){return r.name&&r.price>0;});
+  var groups=(S.draftGroups||[]).map(function(g){return Object.assign({id:g.id,g:String(g.g).trim(),req:!!g.req,multi:!!g.multi},(g.multi&&g.max>0)?{max:g.max}:{},{ch:g.ch.filter(function(c){return String(c.n).trim();}).map(function(c){return {n:String(c.n).trim(),a:Math.round(Number(c.a)||0)};})});}).filter(function(g){return g.g&&g.ch.length;});
   var bad=S.draft.some(function(r){return (r.opts||[]).some(function(g){return !g.ref&&((!String(g.g||"").trim())||!(g.ch||[]).some(function(c){return String(c.n).trim();}))&&((g.ch||[]).some(function(c){return String(c.n).trim();})||String(g.g||"").trim());});});
   if(bad){msg(el,"有選項組沒填完整（要有組名稱和至少一個選項）。","err");return;}
   if(!shop){msg(el,"請填店名。","err");$("#setShop").focus();return;}
@@ -2694,9 +2695,9 @@ function renderSheet(){
     it.opts.map(function(g,gi){
       var pick=SH.sel[g.g]||[];
       var none=(!g.req&&!g.multi)?'<label class="opt"><input type="radio" name="og'+gi+'" data-g="'+gi+'" data-c="-1"'+(pick.length?"":" checked")+'><span class="muted">不選</span></label>':"";
-      return '<div class="gt">'+esc(g.g)+(g.req?'<span class="req">必選</span>':'<span class="muted" style="font-size:12px;margin-left:6px">可選</span>')+(g.multi?'<span class="muted" style="font-size:12px;margin-left:6px">可多選</span>':"")+'</div>'+none+
+      return '<div class="gt">'+esc(g.g)+(g.req?'<span class="req">必選</span>':'<span class="muted" style="font-size:12px;margin-left:6px">可選</span>')+(g.multi?'<span class="muted" style="font-size:12px;margin-left:6px">可多選'+(g.max?'，最多 '+g.max+' 項':'')+'</span>':"")+'</div>'+none+
         g.ch.map(function(c,ci){
-          return '<label class="opt"><input type="'+(g.multi?"checkbox":"radio")+'" name="og'+gi+'" data-g="'+gi+'" data-c="'+ci+'"'+(pick.indexOf(c.n)>=0?" checked":"")+'><span>'+esc(c.n)+'</span><span class="a">'+(c.a?(c.a>0?"+":"−")+Math.abs(c.a):"")+'</span></label>';
+          return '<label class="opt"><input type="'+(g.multi?"checkbox":"radio")+'" name="og'+gi+'" data-g="'+gi+'" data-c="'+ci+'"'+(pick.indexOf(c.n)>=0?" checked":"")+(g.max&&pick.length>=g.max&&pick.indexOf(c.n)<0?" disabled":"")+'><span>'+esc(c.n)+'</span><span class="a">'+(c.a?(c.a>0?"+":"−")+Math.abs(c.a):"")+'</span></label>';
         }).join("");
     }).join("")+
     '<div class="ft"><span class="step"><button type="button" data-sh="dec" aria-label="減少">−</button><span class="qty mono">'+SH.q+'</span><button type="button" data-sh="inc" aria-label="增加">＋</button></span>'+
@@ -2732,7 +2733,7 @@ function renderSheet(){
 /* ---- 匯入／備份選項設定 ---- */
 (function(){
   function cur(){
-    return JSON.stringify({items:S.draft.map(function(r){var o={name:String(r.name).trim(),price:Number(r.price)};if((r.opts||[]).length)o.opts=r.opts.map(function(g){return g.ref?{ref:g.ref}:{g:g.g,req:!!g.req,multi:!!g.multi,ch:g.ch.map(function(c){return {n:c.n,a:c.a||0};})};});return o;}),groups:(S.draftGroups||[]).map(function(g){return {id:g.id,g:g.g,req:!!g.req,multi:!!g.multi,ch:g.ch.map(function(c){return {n:c.n,a:c.a||0};})};})});
+    return JSON.stringify({items:S.draft.map(function(r){var o={name:String(r.name).trim(),price:Number(r.price)};if((r.opts||[]).length)o.opts=r.opts.map(function(g){return g.ref?{ref:g.ref}:Object.assign({g:g.g,req:!!g.req,multi:!!g.multi},g.max?{max:g.max}:{},{ch:g.ch.map(function(c){return {n:c.n,a:c.a||0};})});});return o;}),groups:(S.draftGroups||[]).map(function(g){return Object.assign({id:g.id,g:g.g,req:!!g.req,multi:!!g.multi},g.max?{max:g.max}:{},{ch:g.ch.map(function(c){return {n:c.n,a:c.a||0};})});})});
   }
   $("#impCopy").addEventListener("click",function(){
     var t=cur(),el=$("#impMsg");
