@@ -234,6 +234,18 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,html[data-tab=acct] .wrap,html[data-tab=nmgr] .wrap,html[data-tab=push] .wrap,html.standalone[data-tab=sum] #app,html.standalone[data-tab=hist] #app,html.standalone[data-tab=setup] #app,html.standalone[data-tab=acct] #app{max-width:1280px}
 }
 .qm{color:#d92d20;font-weight:800}
+
+#optSheet{position:fixed;inset:0;z-index:80;background:rgba(10,20,35,.45);display:flex;align-items:flex-end;justify-content:center}
+#optSheet[hidden]{display:none}
+#optSheet .sh{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#optSheet h3{margin:0 0 2px;font-size:18px}
+#optSheet .gt{margin:14px 0 4px;font-weight:700}
+#optSheet .req{color:var(--bad);font-size:12px;font-weight:700;margin-left:6px}
+#optSheet .opt{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+#optSheet .opt input{width:20px;height:20px;flex:none}
+#optSheet .opt .a{margin-left:auto;font-family:var(--mono);color:var(--muted)}
+#optSheet .ft{display:flex;align-items:center;gap:10px;margin-top:16px}
+#optSheet .ft .primary{flex:1;padding:12px}
 </style>
 <script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
@@ -596,6 +608,7 @@ html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,ht
       <h2>檢查品項</h2>
       <p class="muted" style="margin:0 0 8px">辨識有誤的地方可以直接改，或刪除、新增一列。確認後存進店家庫。</p>
       <div id="draftBox" class="scroll"></div>
+      <div id="grpBox"></div>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center">
         <button id="addRow" class="ghost">新增一列</button>
         <button id="saveShopBtn" class="primary">儲存到店家庫</button>
@@ -614,6 +627,7 @@ html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,ht
   </div>
 </div>
 
+<div id="optSheet" hidden role="dialog" aria-modal="true" aria-label="選擇選項"></div>
 <script>
 /*PARSER_START*/
 var PRICE_SRC="(?:NT\\$|NTD|TWD|\\$|＄)\\s*([\\d,]+(?:\\.\\d{1,2})?)|([\\d,]+)\\s*元";
@@ -716,7 +730,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.17-L26-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.22-L27-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -769,13 +783,38 @@ async function loadMine(){
   renderMenu();
 }
 function shopKey(n){return String(n||"").replace(/[（(][^）)]*[）)]\s*$/,"").replace(/\s+/g,"").toLowerCase();}
+function selNorm(sel){var o={};Object.keys(sel||{}).sort().forEach(function(g){var a=(sel[g]||[]).slice().sort();if(a.length)o[g]=a;});return o;}
+function lineKey(id,sel){var n=selNorm(sel);return Object.keys(n).length?id+"~"+JSON.stringify(n):id;}
+function parseKey(k){var i=k.indexOf("~");return i<0?{id:k,sel:{}}:{id:k.slice(0,i),sel:JSON.parse(k.slice(i+1))};}
+function itemOf(m,id){return m.items.filter(function(x){return x.id===id;})[0];}
+function selInfo(it,sel){
+  /* 回傳 {ok,price,label}；ok=false 代表有必選沒選或選項已不存在 */
+  var add=0,lab=[],ok=true;
+  (it.opts||[]).forEach(function(g){
+    var pick=(sel&&sel[g.g])||[],got=0;
+    g.ch.forEach(function(c){if(pick.indexOf(c.n)>=0){add+=c.a;lab.push(c.n);got++;}});
+    if(got!==pick.length||(!g.multi&&got>1)||(g.req&&got<1))ok=false;
+  });
+  Object.keys(sel||{}).forEach(function(g){if(!(it.opts||[]).some(function(x){return x.g===g;}))ok=false;});
+  return {ok:ok,price:it.price+add,label:lab.join("・")};
+}
+function cartQtyOf(id){var t=0;Object.keys(S.cart).forEach(function(k){if(parseKey(k).id===id)t+=S.cart[k];});return t;}
+function addCart(key,n){var v=(S.cart[key]||0)+n;if(v<=0)delete S.cart[key];else S.cart[key]=Math.min(v,20);}
+function baseName(i){return i.b||i.n;}
+function restoreKey(m,i){
+  var nm=baseName(i),it=m.items.filter(function(x){return x.name===nm;})[0];
+  if(!it)return null;
+  var sel=i.s||{};
+  if(!(it.opts&&it.opts.length)){return i.s?null:it.id;}
+  var inf=selInfo(it,sel);return inf.ok?lineKey(it.id,sel):null;
+}
 function favItems(m){
-  var r={};if(!m||!S.mine)return r;var k=shopKey(m.shop);if(!k)return r;
-  S.mine.forEach(function(o){if(shopKey(o.shop)!==k||!o.items)return;var seen={};o.items.forEach(function(i){if(!seen[i.n]){seen[i.n]=1;r[i.n]=(r[i.n]||0)+1;}});});
+  var r={};if(!m||!Array.isArray(S.mine))return r;var k=shopKey(m.shop);if(!k)return r;
+  S.mine.forEach(function(o){if(shopKey(o.shop)!==k||!o.items)return;var seen={};o.items.forEach(function(i){var bn=baseName(i);if(!seen[bn]){seen[bn]=1;r[bn]=(r[bn]||0)+1;}});});
   return r;
 }
 function lastSame(m){
-  if(!m||!S.mine)return null;var k=shopKey(m.shop);
+  if(!m||!Array.isArray(S.mine))return null;var k=shopKey(m.shop);
   return S.mine.filter(function(o){return o.items&&o.items.length&&k&&shopKey(o.shop)===k&&!(o.date===m.date&&o.meal===m.meal);})[0]||null;
 }
 function repeatLast(){
@@ -783,8 +822,8 @@ function repeatLast(){
   if(m.closed&&!S.admin)return;
   S.cart={};var skipped=0;
   o.items.forEach(function(i){
-    var it=m.items.filter(function(x){return x.name===i.n&&x.price===i.p;})[0]||m.items.filter(function(x){return x.name===i.n;})[0];
-    if(it)S.cart[it.id]=Math.min(20,(S.cart[it.id]||0)+i.q);else skipped++;
+    var rk=restoreKey(m,i);
+    if(rk)addCart(rk,i.q);else skipped++;
   });
   $("#noteIn").value=o.note||"";
   var p=String(o.opt||"").split(" ");
@@ -798,8 +837,8 @@ function startEdit(id){
   if(!o||!m||(m.closed&&!S.admin&&!S.editId))return;
   S.editId=id;S.cart={};var skipped=0;
   o.items.forEach(function(i){
-    var it=m.items.filter(function(x){return x.name===i.n&&x.price===i.p;})[0]||m.items.filter(function(x){return x.name===i.n;})[0];
-    if(it)S.cart[it.id]=Math.min(20,(S.cart[it.id]||0)+i.q);else skipped++;
+    var rk=restoreKey(m,i);
+    if(rk)addCart(rk,i.q);else skipped++;
   });
   $("#noteIn").value=o.note||"";
   var p=String(o.opt||"").split(" ");
@@ -918,19 +957,27 @@ function renderMenu(){
   var ls=(!S.editId&&!S.viewer&&S.me&&!(m.closed&&!S.admin))?lastSame(m):null;
   var rpt=ls?'<li class="item repeat"><span class="nm"><b>🔁 我想要吃跟之前一樣的！</b><br><span class="muted" style="font-size:13px">上次 '+esc(dayLabel(ls.date))+'・共 '+ls.items.reduce(function(a,i){return a+i.q;},0)+' 份・'+money(ls.total)+'</span></span><span class="step"><button type="button" class="primary" data-act="repeatlast" aria-label="帶入上次點的餐點">＋1</button></span></li>':"";
   ul.innerHTML=rpt+items.map(function(it){
-    var n=S.cart[it.id]||0;
-    return '<li class="item'+(n?" on":"")+'"><span class="nm">'+esc(it.name)+((fq[it.name]||0)>=2?' <span class="fav">常點</span>':'')+'</span><span class="mono">'+money(it.price)+'</span>'+
+    var n=cartQtyOf(it.id),ho=it.opts&&it.opts.length;
+    return '<li class="item'+(n?" on":"")+'"><span class="nm">'+esc(it.name)+((fq[it.name]||0)>=2?' <span class="fav">常點</span>':'')+(ho?'<br><span class="muted" style="font-size:12px">可選：'+esc(it.opts.map(function(g){return g.g;}).join("、"))+'</span>':'')+'</span><span class="mono">'+money(it.price)+(ho?"起":"")+'</span>'+
       '<span class="step"><button data-act="dec" data-id="'+esc(it.id)+'" aria-label="減少"'+(n?"":" disabled")+'>−</button><span class="qty mono">'+n+'</span><button data-act="inc" data-id="'+esc(it.id)+'" aria-label="增加"'+(m.closed&&!S.editId?" disabled":"")+'>＋</button></span></li>';
   }).join("");
 }
 
 function cartRows(){
   var m=curMenu();if(!m)return[];
-  return m.items.filter(function(it){return S.cart[it.id]>0;}).map(function(it){return {id:it.id,n:it.name,p:it.price,q:S.cart[it.id]};});
+  var idx={};m.items.forEach(function(it,i){idx[it.id]=i;});
+  var out=[];
+  Object.keys(S.cart).forEach(function(k,ord){
+    var pk=parseKey(k),it=itemOf(m,pk.id);if(!it||!(S.cart[k]>0))return;
+    var inf=selInfo(it,pk.sel);if(!inf.ok)return;
+    out.push({key:k,id:it.id,n:it.name,o:inf.label,p:inf.price,q:S.cart[k],sel:selNorm(pk.sel),i:idx[it.id],ord:ord});
+  });
+  out.sort(function(a,b){return a.i-b.i||a.ord-b.ord;});
+  return out;
 }
 function renderCart(){
   var rows=cartRows(),total=rows.reduce(function(a,r){return a+r.p*r.q;},0),cnt=rows.reduce(function(a,r){return a+r.q;},0);
-  $("#cartLines").innerHTML=rows.length?rows.map(function(r){return '<div class="line"><span>'+esc(r.n)+' × '+r.q+'</span><span class="mono">'+money(r.p*r.q)+'</span></div>';}).join("")+'<div class="line total"><span>合計</span><span class="mono">'+money(total)+'</span></div>':'<p class="muted" style="margin:0">還沒選餐點。</p>';
+  $("#cartLines").innerHTML=rows.length?rows.map(function(r){return '<div class="line" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">'+esc(r.n)+(r.o?'<br><span class="muted" style="font-size:12px">'+esc(r.o)+'</span>':"")+' × '+r.q+'</span><span class="mono" style="white-space:nowrap">'+money(r.p*r.q)+' <button type="button" class="ghost" style="padding:0 8px" data-act="cdec" data-k="'+esc(r.key)+'" aria-label="減少一份">−</button><button type="button" class="ghost" style="padding:0 8px" data-act="cinc" data-k="'+esc(r.key)+'" aria-label="增加一份">＋</button></span></div>';}).join("")+'<div class="line total"><span>合計</span><span class="mono">'+money(total)+'</span></div>':'<p class="muted" style="margin:0">還沒選餐點。</p>';
   var bar=$("#bar");$("#barGo").textContent=S.me?"前往送出":"填姓名並送出";bar.hidden=!rows.length;$("#barCount").textContent="已選 "+cnt+" 份";$("#barTotal").textContent=money(total);
   var m=curMenu();$("#submitBtn").disabled=!rows.length||!m||(m.closed&&!S.editId);
 }
@@ -1023,14 +1070,14 @@ var SORT_ZY=null,SORT_BH=null;
 try{SORT_ZY=new Intl.Collator("zh-TW-u-co-zhuyin");SORT_BH=new Intl.Collator("zh-TW-u-co-stroke");}catch(e){}
 function sortAgg(agg,mode){
   var a=agg.slice(),col=mode==="zh"?SORT_BH:SORT_ZY;
-  function cmpName(x,y){var c=col?col.compare(x.raw,y.raw):(x.raw<y.raw?-1:x.raw>y.raw?1:0);return c||(x.n<y.n?-1:x.n>y.n?1:0)||x.p-y.p;}
+  function cmpName(x,y){var xb=x.base||x.raw,yb=y.base||y.raw,c=col?col.compare(xb,yb):(xb<yb?-1:xb>yb?1:0);return c||(x.n<y.n?-1:x.n>y.n?1:0)||x.p-y.p;}
   if(mode==="name"||mode==="zh")a.sort(cmpName);
   else if(mode==="qty")a.sort(function(x,y){return y.q-x.q||cmpName(x,y);});
   return a;
 }
 function aggregate(list){
   var map={},order=[],hasOpt=false;
-  list.forEach(function(o){if(o.opt)hasOpt=true;o.items.forEach(function(i){var k=i.n+"|"+i.p+"|"+(o.opt||"");if(!map[k]){map[k]={n:i.n+(o.opt?"（"+o.opt+"）":""),raw:i.n,p:i.p,q:0};order.push(k);}map[k].q+=i.q;});});
+  list.forEach(function(o){if(o.opt)hasOpt=true;o.items.forEach(function(i){var k=i.n+"|"+i.p+"|"+(o.opt||"");if(!map[k]){map[k]={n:i.n+(o.opt?"（"+o.opt+"）":""),raw:i.n,base:baseName(i),p:i.p,q:0};order.push(k);}map[k].q+=i.q;});});
   if(hasOpt)order.sort();
   return order.map(function(k){return map[k];});
 }
@@ -1214,8 +1261,98 @@ function renderDraft(){
   var box=$("#draftBox");
   if(!S.draft.length){box.innerHTML='<p class="muted" style="margin:0">還沒有品項。貼上內容後按辨識，或直接新增一列。</p>';return;}
   box.innerHTML='<table class="draft"><thead><tr><th style="width:34px"></th><th>品名</th><th class="num" style="width:110px">金額</th><th style="width:72px"></th></tr></thead><tbody>'+
-    S.draft.map(function(r,i){return '<tr data-i="'+i+'"><td class="dh" title="按住拖曳排序" aria-label="拖曳排序">⋮⋮</td><td><input type="text" data-i="'+i+'" data-f="name" value="'+esc(r.name)+'" aria-label="品名"></td><td><input type="number" min="0" step="1" data-i="'+i+'" data-f="price" value="'+esc(r.price)+'" aria-label="金額"></td><td><button class="ghost danger" data-act="delrow" data-i="'+i+'">刪除</button></td></tr>';}).join("")+'</tbody></table>';
+    S.draft.map(function(r,i){return '<tr data-i="'+i+'"><td class="dh" title="按住拖曳排序" aria-label="拖曳排序">⋮⋮</td><td><input type="text" data-i="'+i+'" data-f="name" value="'+esc(r.name)+'" aria-label="品名"><div style="margin-top:4px"><button type="button" class="ghost" data-oa="tog" data-i="'+i+'" style="padding:3px 10px;font-size:13px">選項 ('+(r.opts||[]).length+') '+(r._open?"▴":"▾")+'</button></div>'+(r._open?optPanel(r,i):"")+'</td><td><input type="number" min="0" step="1" data-i="'+i+'" data-f="price" value="'+esc(r.price)+'" aria-label="金額"></td><td><button class="ghost danger" data-act="delrow" data-i="'+i+'">刪除</button></td></tr>';}).join("")+'</tbody></table>';
+  renderGrp();
 }
+/* ---- 子選項編輯器 ---- */
+function newId(){return "g"+Math.random().toString(36).slice(2,8);}
+function grpOf(ref){return (S.draftGroups||[]).filter(function(x){return x.id===ref;})[0];}
+function usedCount(id){return S.draft.filter(function(r){return (r.opts||[]).some(function(o){return o.ref===id;});}).length;}
+function grpEd(g,path,shared){
+  return '<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;background:var(--bg)">'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="text" data-p="'+path+'" data-gf="g" value="'+esc(g.g)+'" placeholder="選項組名稱（例：麵體）" style="flex:1;min-width:120px" aria-label="選項組名稱">'+
+    '<label style="white-space:nowrap"><input type="checkbox" data-p="'+path+'" data-gf="req"'+(g.req?" checked":"")+'> 必選</label>'+
+    '<label style="white-space:nowrap"><input type="checkbox" data-p="'+path+'" data-gf="multi"'+(g.multi?" checked":"")+'> 可多選</label></div>'+
+    (g.ch||[]).map(function(c,ci){return '<div style="display:flex;gap:6px;margin-top:6px;align-items:center"><input type="text" data-p="'+path+'" data-ci="'+ci+'" data-cf="n" value="'+esc(c.n)+'" placeholder="選項名稱" style="flex:1;min-width:90px" aria-label="選項名稱"><span class="muted">加價</span><input type="number" step="1" data-p="'+path+'" data-ci="'+ci+'" data-cf="a" value="'+esc(c.a||0)+'" style="width:76px" aria-label="加價"><button type="button" class="ghost danger" data-oa="delch" data-p="'+path+'" data-ci="'+ci+'" style="padding:3px 9px">×</button></div>';}).join("")+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="ghost" data-oa="addch" data-p="'+path+'" style="padding:3px 10px">＋新增選項</button>'+
+    (shared?'<button type="button" class="ghost danger" data-oa="delshared" data-p="'+path+'" style="padding:3px 10px">刪除共用組</button>':'<button type="button" class="ghost" data-oa="share" data-p="'+path+'" style="padding:3px 10px">存成共用選項組</button><button type="button" class="ghost danger" data-oa="delgrp" data-p="'+path+'" style="padding:3px 10px">刪除這組</button>')+'</div></div>';
+}
+function optPanel(r,i){
+  var h='<div style="margin-top:6px;padding:8px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px">';
+  (r.opts||[]).forEach(function(o,gi){
+    if(o.ref){var g=grpOf(o.ref);h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between"><span>🔗 共用：<b>'+esc(g?g.g:"（已刪除）")+'</b>'+(g?'<span class="muted">（'+g.ch.length+' 個選項・'+(g.req?"必選":"可選")+(g.multi?"・可多選":"")+'；已用在 '+usedCount(o.ref)+' 個品項）</span>':"")+'</span><span><button type="button" class="ghost" data-oa="unlink" data-p="i:'+i+':'+gi+'" style="padding:3px 10px">轉為自訂</button> <button type="button" class="ghost danger" data-oa="delgrp" data-p="i:'+i+':'+gi+'" style="padding:3px 10px">移除</button></span></div>';}
+    else h+=grpEd(o,"i:"+i+":"+gi,false);
+  });
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center"><button type="button" class="ghost" data-oa="addgrp" data-i="'+i+'" style="padding:3px 10px">＋新增選項組</button>';
+  var free=(S.draftGroups||[]).filter(function(x){return !(r.opts||[]).some(function(o){return o.ref===x.id;});});
+  if(free.length)h+='<select data-oa="useshared" data-i="'+i+'" aria-label="套用共用選項組"><option value="">套用共用選項組…</option>'+free.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.g)+'</option>';}).join("")+'</select>';
+  if((r.opts||[]).length&&S.draft.length>1)h+='<button type="button" class="ghost" data-oa="applyopen" data-i="'+i+'" style="padding:3px 10px">套用到其他品項…</button>';
+  h+='</div>';
+  if(r._apply){
+    h+='<div style="margin-top:8px;padding:8px;background:var(--card);border-radius:8px"><b>把這些選項複製到：</b><div style="max-height:180px;overflow:auto;margin-top:4px">'+
+      S.draft.map(function(x,k){return k===i?"":'<label style="display:block;padding:2px 0"><input type="checkbox" data-oa="applypick" data-i="'+i+'" data-k="'+k+'"'+(r._apply[k]?" checked":"")+'> '+esc(x.name||"（未命名）")+'</label>';}).join("")+
+      '</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="ghost" data-oa="applyall" data-i="'+i+'" style="padding:3px 10px">全選</button><button type="button" class="primary" data-oa="applygo" data-i="'+i+'" style="padding:3px 10px">套用（會取代對方原有選項）</button><button type="button" class="ghost" data-oa="applyno" data-i="'+i+'" style="padding:3px 10px">取消</button></div></div>';
+  }
+  return h+'</div>';
+}
+function renderGrp(){
+  var box=$("#grpBox");if(!box)return;
+  var gs=S.draftGroups||[];
+  if(!gs.length){box.innerHTML="";return;}
+  box.innerHTML='<div style="margin-top:12px"><b>共用選項組</b><span class="muted" style="font-size:13px">　改這裡，所有套用的品項一起變。</span>'+gs.map(function(g,k){return '<div style="margin-top:6px"><span class="muted" style="font-size:13px">已用在 '+usedCount(g.id)+' 個品項</span>'+grpEd(g,"s:"+k,true)+'</div>';}).join("")+'</div>';
+}
+function pathGet(path){
+  var a=path.split(":");
+  if(a[0]==="s")return {g:S.draftGroups[+a[1]],shared:true,k:+a[1]};
+  var r=S.draft[+a[1]];return {g:r&&r.opts[+a[2]],row:r,gi:+a[2]};
+}
+(function(){
+  var scope=[document.getElementById("draftBox"),document.getElementById("grpBox")];
+  scope.forEach(function(box){
+    box.addEventListener("input",function(ev){
+      var t=ev.target;if(!t.dataset||!t.dataset.p)return;
+      var x=pathGet(t.dataset.p);if(!x.g)return;
+      if(t.dataset.gf==="g")x.g.g=t.value;
+      else if(t.dataset.cf){var c=x.g.ch[+t.dataset.ci];if(!c)return;if(t.dataset.cf==="n")c.n=t.value;else c.a=Math.round(Number(t.value)||0);}
+    });
+    box.addEventListener("change",function(ev){
+      var t=ev.target;if(!t.dataset)return;
+      if(t.dataset.p&&(t.dataset.gf==="req"||t.dataset.gf==="multi")){var x=pathGet(t.dataset.p);if(x.g)x.g[t.dataset.gf]=t.checked;return;}
+      var oa=t.dataset.oa;
+      if(oa==="useshared"&&t.value){var r=S.draft[+t.dataset.i];r.opts=r.opts||[];r.opts.push({ref:t.value});renderDraft();return;}
+      if(oa==="applypick"){var r2=S.draft[+t.dataset.i];r2._apply[+t.dataset.k]=t.checked;return;}
+    });
+    box.addEventListener("click",function(ev){
+      var b=ev.target.closest("button");if(!b||!b.dataset.oa)return;
+      var oa=b.dataset.oa,i=b.dataset.i!==undefined?+b.dataset.i:-1,r=i>=0?S.draft[i]:null;
+      if(oa==="tog"){r._open=!r._open;renderDraft();return;}
+      if(oa==="addgrp"){r.opts=r.opts||[];if(r.opts.length>=6){msg($("#setMsg"),"一個品項最多 6 組選項。","err");return;}r.opts.push({g:"",req:false,multi:false,ch:[{n:"",a:0}]});renderDraft();return;}
+      if(oa==="applyopen"){r._apply={};renderDraft();return;}
+      if(oa==="applyno"){r._apply=null;renderDraft();return;}
+      if(oa==="applyall"){r._apply={};S.draft.forEach(function(x,k){if(k!==i)r._apply[k]=true;});renderDraft();return;}
+      if(oa==="applygo"){
+        var n=0;S.draft.forEach(function(x,k){if(k!==i&&r._apply&&r._apply[k]){x.opts=JSON.parse(JSON.stringify(r.opts||[]));n++;}});
+        r._apply=null;renderDraft();msg($("#setMsg"),n?"已把選項複製到 "+n+" 個品項。":"沒有勾選任何品項。",n?"ok":"err");return;
+      }
+      var x=b.dataset.p?pathGet(b.dataset.p):null;if(!x)return;
+      if(oa==="addch"){if(x.g.ch.length>=40)return;x.g.ch.push({n:"",a:0});renderDraft();return;}
+      if(oa==="delch"){x.g.ch.splice(+b.dataset.ci,1);renderDraft();return;}
+      if(oa==="delgrp"){x.row.opts.splice(x.gi,1);renderDraft();return;}
+      if(oa==="unlink"){var sg=grpOf(x.row.opts[x.gi].ref);x.row.opts[x.gi]=sg?JSON.parse(JSON.stringify({g:sg.g,req:sg.req,multi:sg.multi,ch:sg.ch})):{g:"",req:false,multi:false,ch:[]};renderDraft();return;}
+      if(oa==="share"){
+        if(!x.g.g.trim()){msg($("#setMsg"),"請先幫這組選項取名字。","err");return;}
+        if((S.draftGroups||[]).length>=30){msg($("#setMsg"),"共用選項組最多 30 組。","err");return;}
+        var id=newId();S.draftGroups=S.draftGroups||[];S.draftGroups.push({id:id,g:x.g.g,req:!!x.g.req,multi:!!x.g.multi,ch:JSON.parse(JSON.stringify(x.g.ch))});
+        x.row.opts[x.gi]={ref:id};renderDraft();return;
+      }
+      if(oa==="delshared"){
+        var gid=x.g.id,n=usedCount(gid);
+        if(n&&!b.dataset.arm){b.dataset.arm="1";b.textContent="確定？會從 "+n+" 個品項移除";return;}
+        S.draftGroups.splice(x.k,1);S.draft.forEach(function(rr){rr.opts=(rr.opts||[]).filter(function(o){return o.ref!==gid;});});renderDraft();return;
+      }
+    });
+  });
+})();
 
 (function(){
   var drag=null;
@@ -1380,9 +1517,19 @@ document.addEventListener("click",function(ev){
   if(act==="repeatlast"){repeatLast();return;}
   if(act==="inc"||act==="dec"){
     var m=curMenu();if(!m||(act==="inc"&&m.closed&&!S.editId))return;
-    var id=b.dataset.id,n=(S.cart[id]||0)+(act==="inc"?1:-1);
-    if(n<=0)delete S.cart[id];else S.cart[id]=Math.min(n,20);
+    var id=b.dataset.id,it=itemOf(m,id);
+    if(it&&it.opts&&it.opts.length){
+      if(act==="inc"){openSheet(it);return;}
+      var ks=Object.keys(S.cart).filter(function(k){return parseKey(k).id===id;});
+      if(ks.length)addCart(ks[ks.length-1],-1);
+      renderMenu();renderCart();return;
+    }
+    addCart(id,act==="inc"?1:-1);
     renderMenu();renderCart();return;
+  }
+  if(act==="cinc"||act==="cdec"){
+    var mm=curMenu();if(!mm||(act==="cinc"&&mm.closed&&!S.editId))return;
+    addCart(b.dataset.k,act==="cinc"?1:-1);renderMenu();renderCart();return;
   }
   if(act==="undoall"){
     if(payArm!==b){disarmPay();payArm=b;b.dataset.t=b.textContent;b.textContent="確定還原 "+money(Number(b.dataset.amt))+"？";payTimer=setTimeout(disarmPay,4000);return;}
@@ -1520,13 +1667,13 @@ $("#submitBtn").addEventListener("click",async function(){
   if(S.editId){
     var eid=S.editId;
     try{
-      await call("updateOrder",eid,S.admin?S.pin:"",S.mine[eid]||"",{opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return {id:x.id,q:x.q};})});
+      await call("updateOrder",eid,S.admin?S.pin:"",S.mine[eid]||"",{opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return Object.keys(x.sel).length?{id:x.id,q:x.q,sel:x.sel}:{id:x.id,q:x.q};})});
       resetEdit();msg(el,"已儲存修改。","ok");await refresh();
     }catch(e){msg(el,dbError(e),"err");}
     btn.disabled=false;renderCart();return;
   }
   try{
-    var r=await callRetry("submitOrder",{menuKey:m.key,person:name,opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return {id:x.id,q:x.q};})});
+    var r=await callRetry("submitOrder",{menuKey:m.key,person:name,opt:opt,note:$("#noteIn").value.trim(),items:rows.map(function(x){return Object.keys(x.sel).length?{id:x.id,q:x.q,sel:x.sel}:{id:x.id,q:x.q};})});
     S.mine[r.id]=r.token;store("pv_mine",JSON.stringify(S.mine));store("pv_name",r.person||name);
     S.cart={};$("#noteIn").value="";$("#sugarSel").value="";$("#iceSel").value="";msg(el,"已送出，謝謝！","ok");await refresh();await loadRoster();loadMine();renderNames(r.person||name);$("#nameIn").value="";
   }catch(e){msg(el,dbError(e),"err");}
@@ -1546,7 +1693,7 @@ $("#copySum").addEventListener("click",async function(){
 $("#parseBtn").addEventListener("click",function(){
   var el=$("#setMsg"),raw=$("#rawText").value;
   if(!raw.trim()){msg(el,"請先貼上菜單內容。","err");return;}
-  S.draft=parseMenu(raw);renderDraft();
+  S.draft=parseMenu(raw);S.draftGroups=[];renderDraft();
   msg(el,S.draft.length?"辨識到 "+S.draft.length+" 個品項，請檢查後儲存到店家庫。":"沒有辨識到品項，請確認貼的內容，或手動新增。",S.draft.length?"ok":"err");
 });
 $("#addRow").addEventListener("click",function(){S.draft.push({name:"",price:""});renderDraft();});
@@ -1559,7 +1706,8 @@ function diffItems(oldItems,newItems){
     else if(om[i.name]!==i.price)(i.price>om[i.name]?up:dn).push({name:i.name,from:om[i.name],to:i.price});
   });
   oldItems.forEach(function(i){if(!(i.name in nm))del.push(i);});
-  return {up:up,dn:dn,add:add,del:del,changed:!!(up.length||dn.length||add.length||del.length)};
+  var oc=[];newItems.forEach(function(i){var o=oldItems.filter(function(x){return x.name===i.name;})[0];if(o&&JSON.stringify(o.opts||[])!==JSON.stringify(i.opts||[]))oc.push(i);});
+  return {up:up,dn:dn,add:add,del:del,oc:oc,changed:!!(up.length||dn.length||add.length||del.length||oc.length)};
 }
 function showDiff(d){
   var h="";
@@ -1567,11 +1715,15 @@ function showDiff(d){
   pr(d.up,"up","漲價");pr(d.dn,"dn","降價");
   if(d.add.length)h+="<b>新增品項（"+d.add.length+"）</b>"+d.add.map(function(x){return "<div>"+esc(x.name)+"　"+money(x.price)+"</div>";}).join("");
   if(d.del.length)h+="<b>移除品項（"+d.del.length+"）</b>"+d.del.map(function(x){return "<div>"+esc(x.name)+"　"+money(x.price)+"</div>";}).join("");
+  if(d.oc&&d.oc.length)h+="<b>選項有變動（"+d.oc.length+"）</b>"+d.oc.map(function(x){return "<div>"+esc(x.name)+"</div>";}).join("");
   var box=$("#priceDiff");box.innerHTML=h;box.hidden=false;
 }
 $("#saveShopBtn").addEventListener("click",async function(){
   var el=$("#setMsg"),shop=$("#setShop").value.trim();
-  var items=S.draft.map(function(r){return {name:String(r.name).trim(),price:Number(r.price)};}).filter(function(r){return r.name&&r.price>0;});
+  var items=S.draft.map(function(r){var o={name:String(r.name).trim(),price:Number(r.price)};var op=(r.opts||[]).filter(function(g){return g.ref||(String(g.g||"").trim()&&(g.ch||[]).some(function(c){return String(c.n).trim();}));}).map(function(g){return g.ref?{ref:g.ref}:{g:String(g.g).trim(),req:!!g.req,multi:!!g.multi,ch:g.ch.filter(function(c){return String(c.n).trim();}).map(function(c){return {n:String(c.n).trim(),a:Math.round(Number(c.a)||0)};})};});if(op.length)o.opts=op;return o;}).filter(function(r){return r.name&&r.price>0;});
+  var groups=(S.draftGroups||[]).map(function(g){return {id:g.id,g:String(g.g).trim(),req:!!g.req,multi:!!g.multi,ch:g.ch.filter(function(c){return String(c.n).trim();}).map(function(c){return {n:String(c.n).trim(),a:Math.round(Number(c.a)||0)};})};}).filter(function(g){return g.g&&g.ch.length;});
+  var bad=S.draft.some(function(r){return (r.opts||[]).some(function(g){return !g.ref&&((!String(g.g||"").trim())||!(g.ch||[]).some(function(c){return String(c.n).trim();}))&&((g.ch||[]).some(function(c){return String(c.n).trim();})||String(g.g||"").trim());});});
+  if(bad){msg(el,"有選項組沒填完整（要有組名稱和至少一個選項）。","err");return;}
   if(!shop){msg(el,"請填店名。","err");$("#setShop").focus();return;}
   if(!items.length){msg(el,"至少要有一個品項（品名和金額都要填）。","err");return;}
   var old=S.shops.filter(function(y){return y.name===shop;})[0];
@@ -1585,8 +1737,8 @@ $("#saveShopBtn").addEventListener("click",async function(){
   var btn=$("#saveShopBtn");btn.disabled=true;msg(el,"儲存中…");
   try{
     var plat=getPlat();if(!plat){msg(el,"請輸入新平台名稱。","err");$("#setPlatNew").focus();btn.disabled=false;return;}
-    var name=await call("saveShop",S.pin,shop,items,plat);
-    S.draft=[];$("#rawText").value="";$("#setShop").value="";$("#shopFind").value="";renderDraft();
+    var name=await call("saveShop",S.pin,shop,items,plat,groups);
+    S.draft=[];S.draftGroups=[];$("#rawText").value="";$("#setShop").value="";$("#shopFind").value="";renderDraft();
     await loadShops(name);
     S.diffSig="";$("#priceDiff").hidden=true;$("#saveShopBtn").textContent="儲存到店家庫";
     msg(el,"已儲存「"+name+"」，可以到上面選它開單。","ok");
@@ -1596,7 +1748,7 @@ $("#saveShopBtn").addEventListener("click",async function(){
 $("#editShopBtn").addEventListener("click",function(){
   var name=$("#shopSel").value,x=S.shops.filter(function(y){return y.name===name;})[0];
   if(!x){msg($("#openMsg"),"請先選一家店。","err");return;}
-  S.draft=x.items.map(function(i){return {name:i.name,price:i.price};});S.diffSig="";$("#priceDiff").hidden=true;$("#saveShopBtn").textContent="儲存到店家庫";
+  S.draftGroups=JSON.parse(JSON.stringify(x.groups||[]));S.draft=x.items.map(function(i){return {name:i.name,price:i.price,opts:JSON.parse(JSON.stringify(i.opts||[]))};});S.diffSig="";$("#priceDiff").hidden=true;$("#saveShopBtn").textContent="儲存到店家庫";
   $("#setShop").value=x.name;fillPlat($("#setPlat"),x.platform||"foodpanda");$("#setPlatNew").hidden=true;renderDraft();
   msg($("#setMsg"),"已載入「"+x.name+"」，改完按「儲存到店家庫」會覆蓋這家店的菜單。");
   msg($("#openMsg"),"");
@@ -2514,6 +2666,57 @@ b.addEventListener("click",async function(){
   b.disabled=false;
 });
 })();
+/* ---- 子選項：點餐底部視窗 ---- */
+var SH=null;
+function openSheet(it){
+  SH={id:it.id,sel:{},q:1};
+  (it.opts||[]).forEach(function(g){if(g.req&&!g.multi&&g.ch.length===1)SH.sel[g.g]=[g.ch[0].n];});
+  renderSheet();
+}
+function closeSheet(){SH=null;var el=$("#optSheet");el.hidden=true;el.innerHTML="";}
+function renderSheet(){
+  var el=$("#optSheet");if(!SH){el.hidden=true;return;}
+  var m=curMenu(),it=m&&itemOf(m,SH.id);if(!it){closeSheet();return;}
+  var inf=selInfo(it,SH.sel),sc=el.firstChild?el.firstChild.scrollTop:0;
+  el.innerHTML='<div class="sh"><h3>'+esc(it.name)+'</h3><div class="muted">'+money(it.price)+'</div>'+
+    it.opts.map(function(g,gi){
+      var pick=SH.sel[g.g]||[];
+      var none=(!g.req&&!g.multi)?'<label class="opt"><input type="radio" name="og'+gi+'" data-g="'+gi+'" data-c="-1"'+(pick.length?"":" checked")+'><span class="muted">不選</span></label>':"";
+      return '<div class="gt">'+esc(g.g)+(g.req?'<span class="req">必選</span>':'<span class="muted" style="font-size:12px;margin-left:6px">可選</span>')+(g.multi?'<span class="muted" style="font-size:12px;margin-left:6px">可多選</span>':"")+'</div>'+none+
+        g.ch.map(function(c,ci){
+          return '<label class="opt"><input type="'+(g.multi?"checkbox":"radio")+'" name="og'+gi+'" data-g="'+gi+'" data-c="'+ci+'"'+(pick.indexOf(c.n)>=0?" checked":"")+'><span>'+esc(c.n)+'</span><span class="a">'+(c.a?(c.a>0?"+":"−")+Math.abs(c.a):"")+'</span></label>';
+        }).join("");
+    }).join("")+
+    '<div class="ft"><span class="step"><button type="button" data-sh="dec" aria-label="減少">−</button><span class="qty mono">'+SH.q+'</span><button type="button" data-sh="inc" aria-label="增加">＋</button></span>'+
+    '<button type="button" class="primary" data-sh="add"'+(inf.ok?"":" disabled")+'>加入 '+money(inf.price*SH.q)+'</button></div>'+
+    '<div style="text-align:center;margin-top:8px"><button type="button" class="ghost" data-sh="cancel">取消</button></div></div>';
+  el.hidden=false;if(sc)el.firstChild.scrollTop=sc;
+}
+(function(){
+  var el=$("#optSheet");
+  el.addEventListener("click",function(ev){
+    if(ev.target===el){closeSheet();return;}
+    var b=ev.target.closest("button");if(!b||!SH)return;
+    var a=b.dataset.sh;
+    if(a==="cancel"){closeSheet();return;}
+    if(a==="inc"){SH.q=Math.min(20,SH.q+1);renderSheet();return;}
+    if(a==="dec"){SH.q=Math.max(1,SH.q-1);renderSheet();return;}
+    if(a==="add"){
+      var m=curMenu(),it=m&&itemOf(m,SH.id);if(!it){closeSheet();return;}
+      if(!selInfo(it,SH.sel).ok)return;
+      addCart(lineKey(it.id,SH.sel),SH.q);closeSheet();renderMenu();renderCart();
+    }
+  });
+  el.addEventListener("change",function(ev){
+    var t=ev.target;if(!SH||t.dataset.g===undefined)return;
+    var m=curMenu(),it=m&&itemOf(m,SH.id);if(!it)return;
+    var g=it.opts[+t.dataset.g],c=g.ch[+t.dataset.c];if(!c){delete SH.sel[g.g];renderSheet();return;}
+    if(g.multi){var a=(SH.sel[g.g]||[]).filter(function(x){return x!==c.n;});if(t.checked)a.push(c.n);SH.sel[g.g]=a;}
+    else SH.sel[g.g]=[c.n];
+    renderSheet();
+  });
+})();
+
 init();
 })();
 
