@@ -233,6 +233,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .wrap,html.standalone #app{max-width:1100px}
 html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,html[data-tab=acct] .wrap,html[data-tab=nmgr] .wrap,html[data-tab=push] .wrap,html.standalone[data-tab=sum] #app,html.standalone[data-tab=hist] #app,html.standalone[data-tab=setup] #app,html.standalone[data-tab=acct] #app{max-width:1280px}
 }
+.qm{color:#d92d20;font-weight:800}
 </style>
 <script>(function(){try{var ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);var pwa=!!(window.navigator.standalone||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));if(ios||pwa)document.documentElement.classList.add("standalone");if(pwa)document.documentElement.classList.add("pwa");}catch(e){}})();</script>
 </head>
@@ -715,7 +716,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.17-L25-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.17-L26-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -971,6 +972,7 @@ function renderRosterAdmin(){
 }
 async function loadRoster(){try{S.roster=await call("getRoster");S.rosterLoaded=true;cacheWrite({roster:S.roster});}catch(e){}renderNames();renderRosterAdmin();}
 function itemsText(items){return items.map(function(i){return i.n+" ×"+i.q;}).join("、");}
+function ordLineHtml(o){return o.items.map(function(i){return esc(i.n)+" "+(i.q>1?'<b class="qm">×'+i.q+'</b>':"×"+i.q);}).join("、")+(o.opt?"｜"+esc(o.opt):"");}
 function ordLine(o){return itemsText(o.items)+(o.opt?"｜"+o.opt:"");}
 function menuClosed(key){var m=S.menus.filter(function(x){return x.key===key;})[0];return !!(m&&m.closed);}
 function canDelete(o){return mgrKey(o.menuKey)||((!!S.mine[o.id]||isMine(o))&&!menuClosed(o.menuKey));}
@@ -1048,7 +1050,7 @@ function renderSummary(){
     agg.map(function(r){
       var fx=S.fix&&S.fix.n===r.raw&&S.fix.p===r.p;
       var cell=fx?'<input id="fixIn" type="number" min="1" step="1" value="'+r.p+'" style="width:84px;padding:4px 6px" aria-label="新單價">':money(r.p);
-      var main='<tr><td>'+esc(r.n)+'</td><td class="num mono">'+cell+'</td><td class="num mono">'+r.q+'</td><td class="num mono">'+money(r.p*r.q)+'</td><td class="num">'+(fx?'<button class="primary" style="padding:3px 10px" data-act="fixsave">儲存</button> <button class="ghost" style="padding:3px 10px" data-act="fixcancel">取消</button>':'<button class="ghost" style="padding:3px 10px" data-act="fixprice" data-n="'+esc(r.raw)+'" data-p="'+r.p+'">改價</button>')+'</td></tr>';
+      var main='<tr><td>'+esc(r.n)+'</td><td class="num mono">'+cell+'</td><td class="num mono'+(r.q>1?' qm':'')+'">'+r.q+'</td><td class="num mono">'+money(r.p*r.q)+'</td><td class="num">'+(fx?'<button class="primary" style="padding:3px 10px" data-act="fixsave">儲存</button> <button class="ghost" style="padding:3px 10px" data-act="fixcancel">取消</button>':'<button class="ghost" style="padding:3px 10px" data-act="fixprice" data-n="'+esc(r.raw)+'" data-p="'+r.p+'">改價</button>')+'</td></tr>';
       return main+(fx?'<tr><td colspan="5" class="muted" style="font-size:13px">會把這份菜單裡所有「'+esc(r.raw)+'」'+money(r.p)+' 的訂單（共 '+fixCount(r.raw,r.p)+' 份）一起改成新價格；已結清的訂單不會動。</td></tr>':"");
     }).join("")+
     '<tr><td><b>合計</b></td><td></td><td class="num mono"><b>'+cnt+'</b></td><td class="num mono"><b>'+money(total)+'</b></td><td></td></tr></tbody></table>':'<p class="muted">還沒有人點餐。</p>';
@@ -1056,7 +1058,7 @@ function renderSummary(){
     var ed=S.fixOrd===o.id;
     var body=ed?o.items.map(function(i,k){return '<div class="line" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">'+esc(i.n)+' × '+i.q+'</span><span>單價 <input class="opin" data-k="'+k+'" type="number" min="1" step="1" value="'+i.p+'" style="width:84px;padding:4px 6px" aria-label="單價"></span></div>';}).join("")+
       '<div style="display:flex;gap:8px;margin-top:6px"><button class="primary" style="padding:4px 12px" data-act="ordsave" data-id="'+esc(o.id)+'">儲存價格</button><button class="ghost" style="padding:4px 12px" data-act="ordcancel">取消</button></div>':
-      '<div>'+esc(ordLine(o))+'</div>';
+      '<div>'+ordLineHtml(o)+'</div>';
     return '<div class="ord"><div class="meta"><span class="who">'+esc(o.person)+'</span><span class="mono">'+money(o.total)+'</span></div>'+body+(o.note?'<div class="muted">備註：'+esc(o.note)+'</div>':"")+(ed?"":'<button class="ghost" style="margin-top:6px;padding:3px 10px" data-act="ordprice" data-id="'+esc(o.id)+'">改這筆的價格</button>')+'</div>';}).join(""):'<p class="muted" style="margin:0">—</p>';
   var t=menuLabel(m)+"\n";
   agg.forEach(function(r){t+=r.n+" ×"+r.q+"\n";});
