@@ -609,6 +609,12 @@ html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,ht
       <p class="muted" style="margin:0 0 8px">辨識有誤的地方可以直接改，或刪除、新增一列。確認後存進店家庫。</p>
       <div id="draftBox" class="scroll"></div>
       <div id="grpBox"></div>
+      <details id="impBox" style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">進階：匯入／備份選項設定</summary>
+        <p class="muted" style="margin:6px 0">備份：先選好店家並「載入到下方修改」，按「複製目前設定」，貼到記事本存起來。匯入：把整份設定貼進下面，按「套用到上方」，檢查沒問題再按「儲存到店家庫」。</p>
+        <textarea id="impText" rows="5" style="width:100%;font-family:var(--mono);font-size:12px" placeholder='{"items":[…],"groups":[…]}'></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" class="ghost" id="impCopy">複製目前設定</button><button type="button" class="primary" id="impGo">套用到上方</button></div>
+        <div id="impMsg" class="muted" style="margin-top:6px"></div>
+      </details>
       <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center">
         <button id="addRow" class="ghost">新增一列</button>
         <button id="saveShopBtn" class="primary">儲存到店家庫</button>
@@ -730,7 +736,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.22-L27-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.22-L28-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -803,6 +809,12 @@ function addCart(key,n){var v=(S.cart[key]||0)+n;if(v<=0)delete S.cart[key];else
 function baseName(i){return i.b||i.n;}
 function restoreKey(m,i){
   var nm=baseName(i),it=m.items.filter(function(x){return x.name===nm;})[0];
+  if(!it&&!i.b){
+    /* 舊訂單把尺寸寫在品名裡（例：牛丼 中碗）→ 對應到「牛丼」的選項 */
+    for(var k=0;k<m.items.length&&!it;k++){var c=m.items[k];if(!c.opts||c.opts.length!==1||!c.opts[0].req||c.opts[0].multi)continue;
+      var ch=c.opts[0].ch.filter(function(x){return nm===c.name+" "+x.n;})[0];
+      if(ch){var sl={};sl[c.opts[0].g]=[ch.n];if(selInfo(c,sl).ok)return lineKey(c.id,sl);}}
+  }
   if(!it)return null;
   var sel=i.s||{};
   if(!(it.opts&&it.opts.length)){return i.s?null:it.id;}
@@ -2714,6 +2726,33 @@ function renderSheet(){
     if(g.multi){var a=(SH.sel[g.g]||[]).filter(function(x){return x!==c.n;});if(t.checked)a.push(c.n);SH.sel[g.g]=a;}
     else SH.sel[g.g]=[c.n];
     renderSheet();
+  });
+})();
+
+/* ---- 匯入／備份選項設定 ---- */
+(function(){
+  function cur(){
+    return JSON.stringify({items:S.draft.map(function(r){var o={name:String(r.name).trim(),price:Number(r.price)};if((r.opts||[]).length)o.opts=r.opts.map(function(g){return g.ref?{ref:g.ref}:{g:g.g,req:!!g.req,multi:!!g.multi,ch:g.ch.map(function(c){return {n:c.n,a:c.a||0};})};});return o;}),groups:(S.draftGroups||[]).map(function(g){return {id:g.id,g:g.g,req:!!g.req,multi:!!g.multi,ch:g.ch.map(function(c){return {n:c.n,a:c.a||0};})};})});
+  }
+  $("#impCopy").addEventListener("click",function(){
+    var t=cur(),el=$("#impMsg");
+    if(!S.draft.length){msg(el,"上方還沒有品項，先載入一家店。","err");return;}
+    function fb(){$("#impText").value=t;$("#impText").select();msg(el,"已放進上面的文字框，請按複製（Ctrl+C）。","ok");}
+    try{navigator.clipboard.writeText(t).then(function(){msg(el,"已複製 "+S.draft.length+" 個品項的設定。","ok");},fb);}catch(e){fb();}
+  });
+  $("#impGo").addEventListener("click",function(){
+    var el=$("#impMsg"),d;
+    try{d=JSON.parse($("#impText").value);}catch(e){msg(el,"格式不對，請整份貼上（從 { 到 }）。","err");return;}
+    if(!d||!Array.isArray(d.items)||!d.items.length){msg(el,"裡面沒有品項。","err");return;}
+    var groups=Array.isArray(d.groups)?d.groups:[],ids={};
+    groups.forEach(function(g){ids[g.id]=1;});
+    var bad=d.items.some(function(i){return !i||!String(i.name||"").trim()||!(Number(i.price)>0)||(i.opts||[]).some(function(o){return o.ref&&!ids[o.ref];});});
+    if(bad){msg(el,"有品項缺品名、價格，或引用了不存在的共用組。","err");return;}
+    S.draftGroups=JSON.parse(JSON.stringify(groups));
+    S.draft=d.items.map(function(i){return {name:i.name,price:i.price,opts:JSON.parse(JSON.stringify(i.opts||[]))};});
+    S.diffSig="";$("#priceDiff").hidden=true;$("#saveShopBtn").textContent="儲存到店家庫";
+    renderDraft();
+    msg(el,"已套用："+S.draft.length+" 個品項、"+groups.length+" 組共用選項。還沒儲存，確認後請按「儲存到店家庫」。","ok");
   });
 })();
 
