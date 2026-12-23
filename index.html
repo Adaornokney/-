@@ -736,7 +736,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.23-L30-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.23-L31-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1423,8 +1423,9 @@ function fillOpts(sel,list){
   sel.dataset.sig=sig;
   if(cur&&list.indexOf(cur)>=0)sel.value=cur;
 }
+function perCup(m){return !!(m&&m.items.some(function(i){return (i.opts||[]).some(function(g){return g.g==="甜度";});}));}
 function renderDrinkOpts(){
-  var m=curMenu(),on=!!(m&&m.meal==="drink");
+  var m=curMenu(),on=!!(m&&m.meal==="drink"&&!perCup(m));
   $("#drinkOpts").hidden=!on;
   if(on){fillOpts($("#sugarSel"),S.sugars);fillOpts($("#iceSel"),S.ices);}
 }
@@ -1682,7 +1683,7 @@ $("#submitBtn").addEventListener("click",async function(){
   if(!m||(m.closed&&!S.editId)){msg(el,"這份菜單已截止。","err");return;}
   if(!rows.length){msg(el,"請先選餐點。","err");return;}
   var opt=null;
-  if(m.meal==="drink"){
+  if(m.meal==="drink"&&!perCup(m)){
     var sg=$("#sugarSel").value,ic=$("#iceSel").value;
     if(!sg||!ic){msg(el,"請選甜度和冰量。","err");(sg?$("#iceSel"):$("#sugarSel")).focus();return;}
     opt={sugar:sg,ice:ic};
