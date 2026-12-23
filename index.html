@@ -736,7 +736,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.23-L31-cf";var SHOW_VER="v2.0.4";
+var APP_VERSION="2026.12.23-L32-cf";var SHOW_VER="v2.0.4";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -2290,7 +2290,8 @@ var feeKey="";
 function renderShops(prefer){
   var sel=$("#shopSel"),q=$("#shopFind").value.trim().toLowerCase(),keep=prefer||sel.value;
   var list=S.shops.filter(function(x){return !q||x.name.toLowerCase().indexOf(q)>=0;});
-  sel.innerHTML=list.length?list.map(function(x){return '<option value="'+esc(x.name)+'"'+(x.name===keep?" selected":"")+'>'+esc(x.name)+'（'+x.items.length+' 項・'+esc(x.platform||"foodpanda")+'）</option>';}).join(""):'<option value="">'+(S.shops.length?"沒有符合的店家":"還沒有店家，請先在下方新增")+'</option>';
+  var by={};list.forEach(function(x){var p=x.platform||"foodpanda";(by[p]=by[p]||[]).push(x);});
+  sel.innerHTML=list.length?platList().filter(function(p){return by[p];}).map(function(p){return '<optgroup label="'+esc(p)+'（'+by[p].length+' 家）">'+by[p].map(function(x){return '<option value="'+esc(x.name)+'"'+(x.name===keep?" selected":"")+'>'+esc(x.name)+'（'+x.items.length+' 項・'+esc(p)+'）</option>';}).join("")+'</optgroup>';}).join("<hr>"):'<option value="">'+(S.shops.length?"沒有符合的店家":"還沒有店家，請先在下方新增")+'</option>';
   var none=!list.length;$("#openMenuBtn").disabled=none;$("#editShopBtn").disabled=none;$("#delShopBtn").disabled=none;disarmDel();renderShopPlat();fillPlat($("#setPlat"),getPlat()||"foodpanda");
 }
 $("#shopFind").addEventListener("input",function(){renderShops();});
