@@ -507,6 +507,13 @@ html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,ht
       <div class="top"><h2 style="margin:0">這一餐總表，可照著填進訂餐平台</h2><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label for="sumSort" class="muted" style="font-size:14px">排序</label><select id="sumSort" style="width:auto"><option value="name">品名（注音）</option><option value="zh">品名（筆畫）</option><option value="qty">數量多到少</option><option value="order">點餐順序</option></select><button id="openBtn"></button><button id="closeBtn"></button></span></div>
       <div id="sumTable" class="scroll" style="margin-top:8px"></div>
     </div>
+    <div class="card" id="ncCard" hidden>
+      <h2 style="margin-top:0">帶入你訂購物車</h2>
+      <p class="muted" style="margin:0 0 10px">把這一餐全部的品項、大小、甜度、冰量和加料，一次放進你自己的你訂購物車。只放購物車，不會送出訂單。</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="primary" id="ncGo">帶入你訂</button><label style="display:flex;gap:6px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" id="ncName" checked style="width:auto;margin:0">杯子貼紙帶上團員名字</label></div>
+      <span id="ncMsg" class="msg" role="status"></span>
+      <div id="ncOut" hidden style="margin-top:10px;overflow-wrap:anywhere"></div>
+    </div>
     <div class="card">
       <h2>每人明細</h2><div id="sumPeople"></div>
     </div>
@@ -741,7 +748,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.23-L35-cf";var SHOW_VER="v2.0.5";
+var APP_VERSION="2026.12.29-L36-cf";var SHOW_VER="v2.0.5";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1105,6 +1112,7 @@ function fixDone(r){
   return refresh().then(function(){msg($("#copyMsg"),t,"ok");});
 }
 function renderSummary(){
+  renderNc();
   var m=curMenu(),list=menuOrders();
   var cb=$("#closeBtn");
   if(!m){$("#sumTable").innerHTML='<p class="muted">沒有選到菜單。</p>';$("#sumPeople").innerHTML="";$("#sumText").value="";cb.hidden=true;$("#openBtn").hidden=true;return;}
@@ -2542,6 +2550,166 @@ function ndCompare(shop,site){
   });
   return {rows:rows,work:work,today:today,soldOpt:site.soldOpt,matched:matched,total:total};
 }
+/* ===== 帶入你訂：把這一餐的訂單對應到你訂今天的菜單，產生放進購物車的代碼 ===== */
+/* 回傳 match({name, price, picks:[{g,n,a}]})，對得上給 {ok,item,price}，對不上給 {err} */
+function ndFill(menu,dis){
+  function t(n){var x=menu[n+"_list_json"]||{},s=x.schema||{},d=x.data||{};return {d:d,get:function(r,k){return r[s[k]];}};}
+  var P=t("product"),O=t("option"),A=t("adjust"),C=t("category"),K=t("combine"),G=t("group");
+  dis=dis||{};var td=dis.today_schedule_info||{},stopC={},by={},grp={},seen={};
+  var offP=[ndIds(dis.product_list),ndIds(td.product_list)],offO=[ndIds(dis.option_list),ndIds(td.option_list)];
+  function off(L,i){return !!(L[0][i]||L[1][i]);}
+  (dis.category_list||[]).forEach(function(i){stopC[i]=1;});
+  Object.keys(C.d).forEach(function(ci){
+    var c=C.d[ci];if(!C.get(c,"is_enable")||!C.get(c,"is_visible"))return;
+    (C.get(c,"product_list")||[]).forEach(function(pid){
+      var p=P.d[pid];if(!p||!P.get(p,"is_enable")||!P.get(p,"is_visible"))return;
+      var stop=off(offP,pid)||!!stopC[C.get(c,"product_id")];
+      if(seen[pid]){if(!stop)seen[pid].stop=false;return;}
+      var nm=ndSplit(P.get(p,"name")),gid=P.get(p,"group_id"),gi=gid&&G.d[gid]&&(G.get(G.d[gid],"item_list")||{})[P.get(p,"group_item_id")];
+      if(gi&&/^[ML]$/.test(ndSizeKey(gi[1])))nm.size=ndSizeKey(gi[1]);
+      var e=seen[pid]={pid:Number(pid),p:p,size:nm.size,stop:stop,gid:nm.size?gid:0};
+      (by[nm.base]=by[nm.base]||[]).push(e);if(e.gid)(grp[e.gid]=grp[e.gid]||[]).push(e);
+    });
+  });
+  function cands(base){/* 中杯、大杯品名寫法不同時，用平台的分組補齊 */
+    var l=(by[base]||[]).slice();
+    l.slice().forEach(function(e){(grp[e.gid]||[]).forEach(function(x){if(l.indexOf(x)<0)l.push(x);});});
+    return l;
+  }
+  function tryOne(e,cid,line,size,want){
+    var k=cid==null?null:K.d[cid],E=k?K.get(k,"edge_list")||{}:null,cl=k&&K.get(k,"common_list"),price=P.get(e.p,"price"),need=want.map(function(w){return {g:w.g,n:w.n,a:w.a};}),adj=[],bad="",sz=!size||e.size===size;
+    if(cl&&cl[0]&&cl[0][0]&&cl[0][0][2]!=null)price=cl[0][0][2];
+    var groups=(P.get(e.p,"adjust_list")||[]).map(function(aid){
+      var a=A.d[aid];if(!a)return null;var raw=String(A.get(a,"name"));
+      var ch=(A.get(a,"option_list")||[]).filter(function(i){var o=O.d[i];return o&&(!E||E[aid]||E[i])&&O.get(o,"is_enable")&&O.get(o,"is_visible");}).map(function(i){
+        return {id:Number(i),n:ndFw(O.get(O.d[i],"name")).replace(/^[$*]+/,"").replace(/0元/,"").trim(),a:Math.round(E&&E[i]&&E[i][2]!=null?E[i][2]:O.get(O.d[i],"price"))||0,off:off(offO,i)};});
+      return ch.length?{id:Number(aid),raw:raw,ch:ch,sel:[],req:!!A.get(a,"is_mandatory"),min:Number(A.get(a,"min_limit"))||0,max:Number(A.get(a,"max_limit"))||0,size:ndIsSize({g:raw,ch:ch,multi:false}),sweet:ndGroupName(raw)==="甜度"}:null;
+    }).filter(Boolean);
+    groups.forEach(function(g){if(!g.size||!size||sz)return;var c=g.ch.filter(function(x){return ndSizeKey(x.n)===size;})[0];if(c){g.sel.push(c);sz=true;}});
+    if(!sz&&!e.size&&!groups.some(function(g){return g.size;}))sz=true;/* 平台沒有分大小 */
+    if(!sz)return {err:"你訂沒有這個大小",rank:1};
+    /* 先找名稱和加價都一樣的，再找只有名稱一樣的 */
+    [true,false].forEach(function(exact){need=need.filter(function(w){
+      for(var i=0;i<groups.length;i++){var g=groups[i];if(g.size)continue;
+        var full=g.max>0&&g.sel.length>=g.max||g.req&&g.max<=1&&g.sel.length>=1;
+        var c=full?null:g.ch.filter(function(x){return g.sel.indexOf(x)<0&&ndChKey(x.n,g.sweet)===ndChKey(w.n,w.g==="甜度")&&(exact?x.a===w.a:w.a==null||!x.a===!w.a);})[0];
+        if(c){g.sel.push(c);return false;}
+        if(full&&!exact&&g.ch.some(function(x){return ndChKey(x.n,g.sweet)===ndChKey(w.n,w.g==="甜度");}))w.full="你訂的「"+ndGroupName(g.raw)+"」最多選 "+Math.max(1,g.max)+" 種";}
+      return true;});});
+    if(need.length)return {err:need.map(function(w){return w.full||"";}).filter(Boolean)[0]||"你訂不能這樣搭配："+need.map(function(w){return w.n;}).join("、"),rank:2};
+    groups.forEach(function(g){
+      if(g.sel.length||!(g.req||g.min>0))return;
+      var on=g.ch.filter(function(x){return !x.off;}),free=on.length===1?on:on.filter(function(x){return !x.a&&/固定|^一般$|^正常$/.test(x.n);});
+      if(free.length===1&&g.min<=1)g.sel.push(free[0]);else bad=bad||"你訂還要選「"+ndFw(g.raw).slice(0,12)+"」";
+    });
+    groups.forEach(function(g){
+      if(g.sel.length&&g.sel.length<g.min)bad=bad||"你訂的「"+ndFw(g.raw).slice(0,12)+"」至少要選 "+g.min+" 種";
+      g.sel.forEach(function(c){if(c.off)bad="你訂的「"+c.n+"」今天賣完";price+=c.a;});
+      if(g.sel.length)adj.push({adjust_id:g.id,options:g.sel.map(function(c){return {option_id:c.id,amount:1};}).sort(function(a,b){return a.option_id-b.option_id;})});
+    });
+    if(bad)return {err:bad,rank:3};
+    if(e.stop)return {err:"你訂今天賣完或停售",rank:4};
+    adj.sort(function(a,b){return a.adjust_id-b.adjust_id;});
+    return {ok:true,price:Math.round(price),item:{product_id:e.pid,type:P.get(e.p,"type"),amount:1,combine_id:Number(cid)||0,options:[],adjusts:adj}};
+  }
+  return function(line){
+    var nm=ndSplit(line.name),size=nm.size,want=[],best=null,hit=null;
+    line.picks.forEach(function(w){if(ndIsSize({g:w.g,ch:[{n:w.n}],multi:false}))size=ndSizeKey(w.n);else want.push(w);});
+    var l=cands(nm.base);if(!l.length)return {err:"你訂的菜單沒有這個品項"};
+    l.forEach(function(e){
+      var ks=(P.get(e.p,"combine_list")||[]).filter(function(i){return K.d[i];});
+      ks.forEach(function(cid){
+        var r=tryOne(e,cid,line,size,want);
+        if(r.ok){if(!hit||(hit.price!==line.price&&r.price===line.price))hit=r;}
+        else if(!best||r.rank>best.rank)best=r;
+      });
+    });
+    return hit||best||{err:"你訂的菜單沒有這個品項"};
+  };
+}
+
+/* 在你訂網頁上執行的代碼：用你訂網頁自己的功能，把 D.cups 一筆一筆放進購物車。不送出訂單，不讀登入資料。 */
+function ndRunner(D){
+  (async function(){
+    var old=document.getElementById("wd-box");if(old)old.remove();
+    var box=document.createElement("div"),msg=document.createElement("div"),row=document.createElement("div");box.id="wd-box";
+    box.style.cssText="position:fixed;left:12px;bottom:12px;width:320px;max-height:80vh;overflow:auto;z-index:2147483647;background:#fff;color:#111;padding:14px;border:2px solid #0099ff;border-radius:10px;font:15px/1.6 sans-serif;box-shadow:0 2px 14px #0005";
+    msg.style.whiteSpace="pre-line";row.style.cssText="display:flex;gap:8px;margin-top:10px";box.appendChild(msg);box.appendChild(row);document.body.appendChild(box);
+    function say(t){msg.textContent=t;}
+    function btns(l){row.textContent="";l.forEach(function(x){var b=document.createElement("button");b.type="button";b.textContent=x[0];b.style.cssText="flex:1;padding:8px;border-radius:8px;cursor:pointer;border:1px solid #0099ff;"+(x[2]?"background:#0099ff;color:#fff":"background:#fff;color:#0077cc");b.onclick=x[1];row.appendChild(b);});}
+    var close=["關閉",function(){box.remove();}],flag="wd_done_"+D.id,qty=D.cups.reduce(function(a,c){return a+c.item.amount;},0),sum=D.cups.reduce(function(a,c){return a+c.price*c.item.amount;},0);
+    function done(v){try{if(v===0){sessionStorage.removeItem(flag);return false;}if(v){sessionStorage.setItem(flag,"1");return true;}return !!sessionStorage.getItem(flag);}catch(e){return false;}}
+    try{
+      say("確認菜單中…");btns([close]);
+      if(location.hostname!=="order.nidin.shop"||!new RegExp("/menu/"+D.store+"(/|$)").test(location.pathname))throw "請先打開「"+D.shop+"」的你訂頁面，再貼一次：\nhttps://order.nidin.shop/menu/"+D.store;
+      var app=[].slice.call(document.querySelectorAll("*")).map(function(e){return e.__vue__;}).filter(function(v){return v&&v.postDataH&&v.getData&&v.$store;})[0];
+      if(!app)throw "找不到你訂網頁的功能，可能還沒載入完或已經改版。請重新整理後再貼一次。";
+      if(!app.isLogin)throw "你還沒登入你訂。請先登入，回到這家店的菜單後再貼一次。";
+      if(done())throw "這份代碼已經放過一次了，為了避免重複，不再放入。\n要重放的話，請回我訂重新產生代碼。";
+      var v=await app.getData("/store/"+D.store+"/onShelfMenuVer",null);
+      if(!v||!v.data||v.data.status!==200)throw "讀不到你訂目前的菜單，請稍後再試。";
+      if(v.data.menu_id!==D.menu_id||String(v.data.version.stamp)!==String(D.stamp))throw "你訂的菜單剛剛更新過。請回我訂重新產生代碼。";
+      say(D.shop+"\n準備放進購物車：共 "+qty+" 份，$"+sum+"\n\n只放購物車，不會送出訂單。放的時候請不要關閉或切換頁面。");
+      btns([["放進購物車",run,true],close]);
+    }catch(e){say("✕ "+(typeof e==="string"?e:"發生錯誤："+(e&&e.message||"不明")+"\n請把這個框截圖給我。"));btns([close]);}
+    function why(e){var d=e&&(e.data||e.response&&e.response.data)||{};return {code:d.status||0,text:String(d.description||d.message||"").replace(/<[^>]*>/g," ")};}
+    async function run(){
+      btns([]);done(1);var order=null,ok=0,got=0,unsure=false,bad=[],stop="";
+      for(var i=0;i<D.cups.length;i++){
+        var c=D.cups[i];say("放入中… "+(i+1)+" / "+D.cups.length+"\n"+c.label);
+        var b={menu_id:D.menu_id,total_money:c.price*c.item.amount,products:JSON.stringify({items:[c.item]}),store_id:D.store,menu_ver_stamp:D.stamp};
+        try{
+          var r;
+          if(order)r=await app.postDataH("/carts/"+order+"/productItem",b);
+          else{b.order_type=1;b.is_empty=0;b.brand_id=D.brand_id;b.delivery_type=D.delivery_type;r=await app.postDataH("/carts/item",b);}
+          if(!r||!r.data||r.data.status!==200)throw r;
+          if(!order)order=r.data.order_id;
+          ok+=c.item.amount;got+=c.price*c.item.amount;
+          if(!order){stop="你訂沒有回傳購物車編號，後面的先不放。";break;}
+        }catch(e){
+          var w=why(e);if(!w.code)unsure=true;bad.push(c.label+(w.code?"（"+(w.text||w.code)+"）":"（沒有收到回覆，請看購物車裡有沒有）"));
+          if(!order){stop="第一筆就沒有成功，後面的先不放。";break;}
+          if(!w.code){stop="連線中斷，後面的先不放。";break;}
+        }
+        await new Promise(function(f){setTimeout(f,350);});
+      }
+      var rest=stop?D.cups.slice(i+1).map(function(c){return c.label+"（還沒放）";}):[],real=null;
+      if(order)try{var f=await (app.getDataH||app.getData).call(app,"/order/"+order+"/info",null);real=f.data.order_info.product.reduce(function(a,p){return a+Number(p.amount||0);},0);}catch(e){}
+      if(!ok&&!unsure){done(0);say("✕ 購物車沒有放進任何東西。\n"+bad.join("\n")+"\n\n請回我訂重新按一次「帶入你訂」再試；還是不行就把這個框截圖給我。");btns([close]);return;}
+      var miss=bad.concat(rest),all=!miss.length&&(real===null||real===qty);
+      say((all?"✓ 全部放好了：":"放好了 ")+ok+" / "+qty+" 份"+(real===null?"":"\n你訂購物車裡有 "+real+" 份")+(stop?"\n"+stop:"")+(miss.length?"\n\n請手動補這些：\n"+miss.join("\n"):"")+"\n\n請核對品項和金額（放進去的共 $"+got+"，未含折扣），再自己選時間、付款和送出。");
+      btns((order?[["打開購物車",function(){box.remove();var g=app.$router.push("/orderList/"+order);if(g&&g.catch)g.catch(function(){});},true]]:[]).concat([close]));
+    }
+  })();
+}
+/* 訂單 → 每一筆要放的品項 */
+function ndLines(m,orders){
+  var by={},out=[];(m.items||[]).forEach(function(i){by[i.name]=i;});
+  orders.forEach(function(o){(o.items||[]).forEach(function(i){
+    var name=i.b||i.n,it=by[name],picks=[];if(/平台服務費QQ$|平台費QQ$/.test(name)){out.fee=(out.fee||0)+i.p*i.q;return;}/* 自己加的服務費，你訂沒有這一項 */
+    Object.keys(i.s||{}).forEach(function(g){var og=it&&(it.opts||[]).filter(function(x){return x.g===g;})[0];
+      (i.s[g]||[]).forEach(function(n){var c=og&&og.ch.filter(function(x){return x.n===n;})[0];picks.push({g:g,n:n,a:c?Number(c.a)||0:(/^免費/.test(n)?0:null)});});});
+    if(!i.s&&o.opt){var p=String(o.opt).split(" ");if(p[0])picks.push({g:"甜度",n:p[0],a:0});if(p[1])picks.push({g:"溫度",n:p[1],a:0});}
+    out.push({person:o.person,name:name,price:i.p,q:i.q,picks:picks,label:i.n+(!i.s&&o.opt?"（"+o.opt+"）":"")});
+  });});
+  return out;
+}
+/* 對應全部品項。names：貼紙要不要帶團員名字 */
+function ndCartPlan(m,orders,raw,names){
+  var menu=raw.menu,info=raw.info,match=ndFill(menu,raw.dis),st=names&&info.is_support_custom_sticker?Number(info.custom_sticker_max_length)||10:0,r={cups:[],bad:[],diff:[],cut:[],qty:0,sum:0,mine:0},key={};
+  var L=ndLines(m,orders);r.fee=L.fee||0;L.forEach(function(l){
+    r.mine+=l.price*l.q;var x=match(l);
+    if(!x.ok){r.bad.push({who:l.person,label:l.label,q:l.q,err:x.err});return;}
+    if(x.price!==l.price)r.diff.push({who:l.person,label:l.label,a:l.price,b:x.price});
+    var it=JSON.parse(JSON.stringify(x.item)),nm=st?Array.from(String(l.person)).slice(0,st).join(""):"";it.amount=l.q;
+    if(nm){it.sticker_memo=nm;if(nm!==String(l.person)&&r.cut.indexOf(l.person)<0)r.cut.push(l.person);}
+    r.qty+=l.q;r.sum+=x.price*l.q;
+    var k=JSON.stringify([it.product_id,it.combine_id,it.adjusts,nm]);
+    if(key[k]){key[k].item.amount+=l.q;key[k].label=key[k].base+" ×"+key[k].item.amount;return;}
+    var base=(nm?l.person+"：":"")+l.label;key[k]={base:base,label:base+" ×"+l.q,price:x.price,item:it};r.cups.push(key[k]);
+  });
+  r.sticker=st;return r;
+}
 /* ===== 你訂菜單核對結束 ===== */
 var ndRun=0,ndRes=null;
 function ndShop(){var n=$("#shopSel").value;return S.shops.filter(function(y){return y.name===n;})[0]||null;}
@@ -2626,6 +2794,56 @@ $("#ndOut").addEventListener("click",function(ev){
   var b=ev.target.closest("button");if(!b)return;
   if(b.id==="ndApply")ndApply();
   if(b.id==="ndChange"){$("#ndLink").hidden=false;$("#ndUrl").value="https://order.nidin.shop/menu/"+(ndRes?ndRes.id:"");$("#ndUrl").focus();}
+});
+var ncPlan=null,ncSig="",ncRunNo=0;
+function ncSigOf(m){return m.key+"|"+menuOrders().map(function(o){return o.id+JSON.stringify(o.items)+o.person+(o.note||"");}).join("|");}
+function renderNc(){
+  var m=curMenu(),card=$("#ncCard"),show=!!m&&m.platform==="你訂"&&menuOrders().length>0;card.hidden=!show;
+  if(!show){ncReset();return;}
+  if(ncSig&&ncSig!==ncSigOf(m)){var same=ncSig.split("|")[0]===m.key;ncReset();if(same)msg($("#ncMsg"),"訂單有變動，請重新按一次「帶入你訂」。","err");}
+}
+function ncReset(){ncPlan=null;ncSig="";ncRunNo++;$("#ncOut").hidden=true;$("#ncOut").innerHTML="";$("#ncGo").disabled=false;msg($("#ncMsg"),"");}
+async function ncMake(){
+  var m=curMenu(),el=$("#ncMsg");if(!m)return;
+  ncReset();var run=ncRunNo;ncSig=ncSigOf(m);var orders=menuOrders().slice().reverse(),names=$("#ncName").checked;
+  $("#ncGo").disabled=true;msg(el,"對照你訂今天的菜單中…");
+  try{
+    var shops=S.shops&&S.shops.length?S.shops:await call("getShops",S.pin),x=(shops||[]).filter(function(y){return y.name===m.shop||m.shop.indexOf(y.name+"（")===0;}).sort(function(p,q){return q.name.length-p.name.length;})[0]||{name:m.shop},id=ndIdOf(x);
+    if(!id)throw new Error("還沒有這家店的你訂網址。請到「設定」選這家店，按「檢查今日品項金額」貼上網址，再回來按一次。");
+    var a=await Promise.all([ndGet(id,"onShelfMenu"),ndGet(id,"disableItemsRelationNew"),ndGet(id,"info")]);
+    if(run!==ncRunNo)return;
+    var info=a[2],meta=a[0].menu&&a[0].menu.meta,del=(info.delivery_info||[]).filter(function(d){return d.is_default===1;})[0];
+    if(!meta||!meta.version||!info.brand_id)throw new Error("你訂目前沒有這家店的菜單，或格式已經改變。");
+    var p=ndCartPlan(m,orders,{menu:a[0].menu,dis:a[1],info:info},names);
+    var title=[info.brand_name,info.name].filter(Boolean).join(" ")||m.shop;
+    p.id=id;p.title=title;
+    var D={id:m.key+"-"+Date.now(),store:id,shop:title,brand_id:info.brand_id,menu_id:meta.menu_id,stamp:meta.version.stamp,delivery_type:del?del.delivery_type:null,cups:p.cups.map(function(c){return {label:c.label,price:c.price,item:c.item};})};
+    p.code="/* 我訂 → 你訂購物車：只放進你自己的購物車，不會送出訂單，也不會讀取登入資料 */\n("+ndRunner.toString()+")("+JSON.stringify(D)+");";
+    ncPlan=p;ncShow(m,orders,names);msg(el,"");
+  }catch(e){if(run===ncRunNo){ncSig="";msg(el,dbError(e),"err");}}
+  if(run===ncRunNo)$("#ncGo").disabled=false;
+}
+function ncShow(m,orders,names){
+  var p=ncPlan,h="",notes=orders.filter(function(o){return o.note;}),n=p.bad.reduce(function(a,b){return a+b.q;},0);
+  function box(t,l){return l.length?'<div style="margin-top:10px"><b>'+t+"</b>"+l.map(function(x){return "<div>"+x+"</div>";}).join("")+"</div>":"";}
+  h+='<div>對照店家：<a href="https://order.nidin.shop/menu/'+p.id+'" target="_blank" rel="noopener">'+esc(p.title)+"</a></div>";
+  h+='<div style="margin-top:4px">可以帶入 <b>'+p.qty+"</b> 份，你訂金額 <b>"+money(p.sum)+"</b>"+(n?"；"+n+" 份要手動補":"")+(p.sum===p.mine&&!n?"，和我訂的總表一致":"")+(p.fee?"（平台服務費 "+money(p.fee)+" 不帶）":"")+"。</div>";
+  h+=box("對不上，請在你訂手動補（"+n+" 份）",p.bad.map(function(b){return esc(b.who+"："+b.label)+" ×"+b.q+'　<span class="up">'+esc(b.err)+"</span>";}));
+  h+=box("單價不同（會用你訂的價格放進去）",p.diff.map(function(d){return esc(d.who+"："+d.label)+"　我訂 "+money(d.a)+"，你訂 "+money(d.b);}));
+  h+=box("團員備註不會帶過去，請自己處理",notes.map(function(o){return esc(o.person+"："+o.note);}));
+  if(names&&!p.sticker)h+='<div class="muted" style="margin-top:8px">這家店在你訂沒有姓名貼紙，所以不會帶名字，相同的品項會合併。</div>';
+  if(p.cut.length)h+='<div class="muted" style="margin-top:8px">這家店的貼紙最多 '+p.sticker+" 個字，會截短："+esc(p.cut.join("、"))+"</div>";
+  if(!m.closed)h+='<div class="up" style="margin-top:8px">還沒截止收單，之後加點或修改的不會包含在這份代碼裡。</div>';
+  if(p.cups.length)h+='<ol style="margin:12px 0 8px;padding-left:22px;line-height:1.7"><li><button type="button" class="primary" id="ncCopy">複製代碼</button></li><li>用電腦 Chrome 開啟 <a href="https://order.nidin.shop/menu/'+p.id+'" target="_blank" rel="noopener">這家店的你訂頁面</a>，先登入</li><li>按 F12，點「Console」，貼上後按 Enter</li><li>按左下角小框的「放進購物車」，再核對金額、付款和送出</li></ol><textarea id="ncCode" readonly hidden style="min-height:100px;font-family:var(--mono);font-size:12px"></textarea><span id="ncCopyMsg" class="msg" role="status"></span>';
+  $("#ncOut").innerHTML=h;$("#ncOut").hidden=false;
+}
+$("#ncGo").addEventListener("click",ncMake);
+$("#ncName").addEventListener("change",function(){if(ncPlan)ncMake();});
+$("#ncOut").addEventListener("click",function(ev){
+  if(ev.target.id!=="ncCopy"||!ncPlan)return;
+  var t=ncPlan.code,el=$("#ncCopyMsg");
+  function fb(){var c=$("#ncCode");c.hidden=false;c.value=t;c.select();msg(el,"請按 Ctrl+C 複製上面的代碼。");}
+  try{navigator.clipboard.writeText(t).then(function(){msg(el,"已複製，接著做第 2 步。","ok");},fb);}catch(e){fb();}
 });
 /* 第一次載入加速：把「一般同事看到的資料」存在這台裝置上，下次打開先用它立刻畫出來，背景再更新。管理者的資料不存。 */
 var CACHE_KEY="pv_cache",CACHE_MAX_AGE=24*3600*1000;
