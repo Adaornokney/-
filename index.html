@@ -218,7 +218,7 @@ html.standalone #scroller{display:flex;flex-direction:column;gap:14px;flex:1 1 a
 .bell .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:700;box-sizing:border-box}
 #bellPanel{position:fixed;inset:0;z-index:150;background:rgba(20,32,46,.35);display:flex;justify-content:center;align-items:flex-start;padding:calc(60px + env(safe-area-inset-top,0px)) 12px 12px}
 #bellPanel .bpbox{background:var(--card);border-radius:14px;width:100%;max-width:440px;max-height:calc(100vh - 90px);overflow-y:auto;padding:12px 14px;box-shadow:0 10px 30px rgba(20,32,46,.25)}
-#rvMsg:empty{display:none}.bprate{border-bottom:1px solid var(--line);padding:10px 4px}.bprate .t{font-weight:700;display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}.bprate .t .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);flex:none}.bprate .b{font-size:14px;margin-top:2px;overflow-wrap:anywhere}.bprate .w{font-size:12px;color:var(--muted)}.rvit .btxt{font-size:14.5px;line-height:1.55;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+#rvMsg:empty,#recMsg:empty{display:none}.bprate{border-bottom:1px solid var(--line);padding:10px 4px}.bprate .t{font-weight:700;display:flex;gap:6px;align-items:center;overflow-wrap:anywhere}.bprate .t .dot{width:8px;height:8px;border-radius:50%;background:var(--bad);flex:none}.bprate .b{font-size:14px;margin-top:2px;overflow-wrap:anywhere}.bprate .w{font-size:12px;color:var(--muted)}.rvit .btxt{font-size:14.5px;line-height:1.55;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bpitem{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;font:inherit;color:var(--ink)}
 .bpitem:last-child{border-bottom:0}
 .bpitem .t{font-weight:700;display:flex;gap:6px;align-items:center}
@@ -447,7 +447,7 @@ html[data-tab=sum] .wrap,html[data-tab=hist] .wrap,html[data-tab=setup] .wrap,ht
   </section>
 
   <section id="tab-rec" class="wrap" style="gap:14px" hidden>
-    <div class="card"><h2 style="margin:0 0 10px">訂餐紀錄</h2><div id="recSum"></div><div id="recMonths" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px"></div><div id="recList"></div><p class="muted" style="font-size:12px;margin:12px 0 0">只看得到自己的紀錄，含舊系統時期的資料（需已連結舊資料名字）。</p></div>
+    <div class="card"><h2 style="margin:0 0 10px">訂餐紀錄</h2><div id="recSum"></div><div id="recMonths" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px"></div><span id="recMsg" class="msg" role="status"></span><div id="recList"></div><p class="muted" style="font-size:12px;margin:12px 0 0">只看得到自己的紀錄，含舊系統時期的資料（需已連結舊資料名字）。</p></div>
   </section>
   <section id="tab-notice" class="wrap" style="gap:14px" hidden>
     <div class="card nb"><div class="nbh" style="cursor:default"><span class="nbt">公佈欄</span></div><div id="noticeList"></div></div>
@@ -779,7 +779,7 @@ function dayLabel(d){var a=d.split("-").map(Number);var w="日一二三四五六
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 
 var S={roster:[],rosterLoaded:false,sugars:["全糖","少糖","半糖","微糖","無糖"],ices:["正常冰","少冰","微冰","去冰","常溫","熱"],admin:false,pin:"",menus:[],orders:[],hist:[],shops:[],unpaid:[],unpaidLoaded:false,openUn:{},active:"",mine:{},sel:null,picked:false,cart:{},tab:"order",draft:[],loaded:false,editId:null,ver:"",fix:null,fixOrd:null,openDay:{},openPerson:{},viewer:false,showPaidPeople:false,manual:[],mnConfirm:"",payMethod:"",skew:0,editRec:""};
-var APP_VERSION="2026.12.31-L37-cf";var SHOW_VER="v2.0.5";
+var APP_VERSION="2026.12.31-L38-cf";var SHOW_VER="v2.0.5";
 var API_URL="https://long-voice-1ee9woding-api.hsuhuaen.workers.dev/";
 function call(fn){
   var args=[].slice.call(arguments,1);
@@ -1993,6 +1993,7 @@ async function loadRec(){
   try{S.rec=await call("getMyOrders");}catch(e){S.rec=S.rec||[];}
   renderRec();
 }
+function recRateBtn(o){if(!o.rate)return "";var n=o.rate.stars;return '<button type="button" class="ghost" data-act="recRate" data-key="'+esc(o.menuKey)+'" aria-label="'+(n?"我給 "+n+" 顆星，修改評價":"評價這一餐")+'" style="margin-top:8px;padding:6px 12px;min-height:36px;font-size:13px">'+(n?'<span style="color:#f5a623">★</span> '+n+'　修改':'<span style="color:#f5a623">☆</span> 評價')+'</button>';}
 function renderRec(){
   var box=$("#recList");if(!box)return;
   var list=S.rec;if(!list){box.innerHTML='<p class="muted">載入中…</p>';return;}
@@ -2005,7 +2006,7 @@ function renderRec(){
   var rows=list.filter(function(o){return o.date.slice(0,7)===S.recMonth;}).sort(function(a,b){return b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0);});
   var mt=0;rows.forEach(function(o){mt+=o.total;});
   box.innerHTML=!list.length?'<p class="muted" style="margin:14px 0 0">還沒有訂餐紀錄。</p>':'<div class="muted" style="font-size:13px;margin:10px 0 2px">'+(S.recMonth?Number(S.recMonth.slice(5))+"月　":"")+'共 '+rows.length+' 餐　'+money(mt)+'</div>'+rows.map(function(o){
-    return '<div style="display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><div style="min-width:0"><b>'+esc(o.date.slice(5).replace("-","/"))+'　'+esc(o.shop||"")+'</b><div class="muted" style="font-size:13px;margin-top:3px">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':'')+(o.hostName?'　<span style="white-space:nowrap">開團：'+esc(o.hostName)+'</span>':'')+'</div></div><div style="text-align:right;white-space:nowrap"><b>'+money(o.total)+'</b><div style="font-size:13px;margin-top:3px;font-weight:700;color:'+(o.paid?"#16a34a":"#e11d48")+'">'+(o.paid?"已結清":"未結清")+'</div></div></div>';}).join("");
+    return '<div style="display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><div style="min-width:0"><b>'+esc(o.date.slice(5).replace("-","/"))+'　'+esc(o.shop||"")+'</b><div class="muted" style="font-size:13px;margin-top:3px">'+esc(ordLine(o))+(o.note?'（'+esc(o.note)+'）':'')+(o.hostName?'　<span style="white-space:nowrap">開團：'+esc(o.hostName)+'</span>':'')+'</div></div><div style="text-align:right;white-space:nowrap"><b>'+money(o.total)+'</b><div style="font-size:13px;margin-top:3px;font-weight:700;color:'+(o.paid?"#16a34a":"#e11d48")+'">'+(o.paid?"已結清":"未結清")+'</div>'+recRateBtn(o)+'</div></div>';}).join("");
 }
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-recm]");if(b){S.recMonth=b.dataset.recm;renderRec();}});
 /* ---------- 公佈欄 ---------- */
@@ -3059,7 +3060,7 @@ var rsCur=null,rsBusy=false;
 function rsDraw(){$("#rsStars").innerHTML=starBtns(rsCur.stars,"rateStar");$("#rsTxt").textContent=rsCur.stars?rsCur.stars+" 顆・"+STAR_TXT[rsCur.stars]:"點星星選 1～5 顆";$("#rsAnonTxt").textContent=$("#rsAnon").checked?"大家（包括管理員）在網頁上只會看到「匿名」。":"大家會看到你的暱稱「"+(S.me?S.me.nick:"")+"」。";}
 function rsOpen(o){
   rsCur=o;$("#rsWhen").textContent=o.when||"";$("#rsShop").textContent=o.shop;$("#rsItems").textContent=o.items?"你點了："+o.items:"";$("#rsBody").value=o.text||"";$("#rsAnon").checked=!!o.anon;
-  $("#rsSkip").hidden=!o.key;$("#rsSend").textContent=o.id?"儲存修改":"送出評價";$("#rsClose").textContent=o.id?"取消":"先關閉，晚點再說";msg($("#rsMsg"),"");rsDraw();$("#rateSheet").hidden=false;
+  $("#rsSkip").hidden=!o.key||!!o.noSkip;$("#rsSend").textContent=o.id?"儲存修改":"送出評價";$("#rsClose").textContent=o.id||o.noSkip?"取消":"先關閉，晚點再說";msg($("#rsMsg"),"");rsDraw();$("#rateSheet").hidden=false;
 }
 function rsHide(){$("#rateSheet").hidden=true;rsCur=null;}
 $("#rsClose").addEventListener("click",rsHide);
@@ -3075,7 +3076,7 @@ $("#rsSend").addEventListener("click",async function(){
   if(!rsCur||rsBusy)return;var el=$("#rsMsg"),btn=this;
   if(!rsCur.stars){msg(el,"請先點 1～5 顆星。","err");return;}
   rsBusy=true;btn.disabled=true;msg(el,"送出中…");
-  try{var r=await call("saveReview",{key:rsCur.key||"",id:rsCur.id||"",stars:rsCur.stars,text:$("#rsBody").value,anon:$("#rsAnon").checked});rsHide();$("#bellPanel").hidden=true;S.rvShop=r.shop;S.rvDet=null;S.rvThanks=true;showTab("review");}
+  try{var r=await call("saveReview",{key:rsCur.key||"",id:rsCur.id||"",stars:rsCur.stars,text:$("#rsBody").value,anon:$("#rsAnon").checked});var inRec=rsCur.from==="rec";rsHide();if(inRec){await loadRec();msg($("#recMsg"),"謝謝你的評價！","ok");rsBusy=false;btn.disabled=false;return;}$("#bellPanel").hidden=true;S.rvShop=r.shop;S.rvDet=null;S.rvThanks=true;showTab("review");}
   catch(e){msg(el,dbError(e),"err");}
   rsBusy=false;btn.disabled=false;
 });
@@ -3084,6 +3085,8 @@ document.addEventListener("click",function(ev){
   if(b.id==="goReview"){S.rvShop="";showTab("review");return;}
   if(act==="rateStar"){if(rsCur){rsCur.stars=Number(b.dataset.v);msg($("#rsMsg"),"");rsDraw();}return;}
   if(act==="rateOpen"){var x=S.rates.filter(function(q){return q.key===b.dataset.key;})[0];if(x)rsOpen({key:x.key,shop:x.shop,when:dayLabel(x.date)+" "+(MEAL[x.meal]||""),items:x.items.join("、"),stars:Number(b.dataset.v)});return;}
+  if(act==="recRate"){var os=(S.rec||[]).filter(function(q){return q.menuKey===b.dataset.key&&q.rate;}),o=os[0];if(!o)return;msg($("#recMsg"),"");
+    rsOpen({from:"rec",key:o.rate.id?"":o.menuKey,id:o.rate.id,noSkip:true,shop:shopPlain(o),when:dayLabel(o.date)+" "+(MEAL[o.meal]||""),items:os.map(function(q){return ordLine(q);}).join("、"),stars:o.rate.stars,text:o.rate.text,anon:o.rate.anon});return;}
   if(act==="rateSkip"){rateSkip(b.dataset.key);return;}
   if(act==="rvShop"){S.rvShop=b.dataset.v;S.rvDet=null;loadReviews();try{window.scrollTo(0,0);$("#scroller").scrollTop=0;}catch(e){}return;}
   if(act==="rvBack"){S.rvShop="";loadReviews();return;}
